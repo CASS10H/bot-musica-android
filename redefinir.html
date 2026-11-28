@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>VYBE — criar nova senha</title>
+<style>
+  :root {
+    --bg: #0b0b0f; --card: #14141b; --text: #f2f2f7; --dim: #9a9aa8;
+    --accent1: #7c5cff; --accent2: #35d0ba; --edge: rgba(255,255,255,.1);
+    --err: #ff6b6b; --ok: #35d0ba;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; padding: 24px;
+    background: radial-gradient(120% 90% at 50% 0%, #1b1630 0%, var(--bg) 55%);
+    color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .card {
+    width: min(420px, 100%); padding: 26px 22px 24px; border-radius: 22px;
+    background: var(--card); border: 1px solid var(--edge);
+    box-shadow: 0 18px 60px rgba(0,0,0,.45);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+    font-weight: 800; letter-spacing: .18em; font-size: 13px; color: var(--dim);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent1); box-shadow: 8px 0 0 var(--accent2); margin-right: 8px; }
+  h1 { font-size: 22px; line-height: 1.25; margin: 0 0 6px; }
+  p.sub { margin: 0 0 18px; color: var(--dim); font-size: 14px; }
+  label { display: block; margin: 14px 0 6px; font-size: 13px; color: var(--dim); }
+  input {
+    width: 100%; padding: 13px 14px; border-radius: 12px; font-size: 16px;
+    color: var(--text); background: #0e0e14; border: 1px solid var(--edge); outline: none;
+  }
+  input:focus { border-color: var(--accent1); box-shadow: 0 0 0 3px rgba(124,92,255,.22); }
+  button {
+    width: 100%; margin-top: 20px; padding: 14px; border: 0; border-radius: 12px;
+    font-size: 15px; font-weight: 700; color: #fff; cursor: pointer;
+    background: linear-gradient(100deg, var(--accent1), var(--accent2));
+  }
+  button[disabled] { opacity: .6; cursor: progress; }
+  .msg { margin: 14px 0 0; font-size: 14px; min-height: 1.4em; }
+  .msg.err { color: var(--err); }
+  .msg.ok { color: var(--ok); }
+  .hint { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--edge); color: var(--dim); font-size: 13px; }
+  a { color: var(--accent2); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand"><span class="dot"></span> VYBE</div>
+
+  <form id="form" novalidate hidden>
+    <h1>Criar nova senha</h1>
+    <p class="sub">Digite a nova senha da sua conta VYBE. Use pelo menos 8 caracteres.</p>
+    <label for="s1">Nova senha</label>
+    <input id="s1" type="password" autocomplete="new-password" minlength="8">
+    <label for="s2">Repita a nova senha</label>
+    <input id="s2" type="password" autocomplete="new-password" minlength="8">
+    <p id="msg" class="msg" role="alert"></p>
+    <button id="salvar" type="submit">Salvar nova senha</button>
+    <p class="hint">Depois entre no app com o e-mail e a senha nova.</p>
+  </form>
+
+  <section id="ok" hidden>
+    <h1>Senha alterada</h1>
+    <p class="sub">Sua senha nova já vale. Abra o VYBE e entre com ela.</p>
+    <p class="msg ok">Pronto.</p>
+  </section>
+
+  <section id="aviso" hidden>
+    <h1>Link inválido</h1>
+    <p id="aviso_texto" class="sub">Este link expirou ou já foi usado. Peça outro no app, em "Esqueci minha senha".</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var SUPABASE = "https://fpqzxqkgkpkbykfceihb.supabase.co";
+  var KEY = "sb_publishable_3B2nNM9mJqpXXYy5xQxVJw_tmkxaZhx";
+  var form = document.getElementById("form");
+  var aviso = document.getElementById("aviso");
+  var telaOk = document.getElementById("ok");
+  var msg = document.getElementById("msg");
+  var acesso = "";
+
+  function lerFragmento() {
+    var bruto = (location.hash || "").replace(/^#/, "");
+    var dados = {};
+    bruto.split("&").forEach(function (par) {
+      var corte = par.indexOf("=");
+      if (corte <= 0) return;
+      dados[decodeURIComponent(par.slice(0, corte))] =
+        decodeURIComponent(par.slice(corte + 1).replace(/\+/g, " "));
+    });
+    return dados;
+  }
+
+  function mostrar(secao) {
+    [form, aviso, telaOk].forEach(function (el) { el.hidden = el !== secao; });
+  }
+
+  function abrir(dados) {
+    if (dados.error_description) {
+      document.getElementById("aviso_texto").textContent =
+        "Este link não vale mais (" + dados.error_description + "). Peça outro no app, em \"Esqueci minha senha\".";
+    }
+    if (dados.access_token) {
+      acesso = dados.access_token;
+      mostrar(form);
+      document.getElementById("s1").focus();
+    } else {
+      mostrar(aviso);
+    }
+  }
+
+  form.addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    msg.className = "msg err";
+    var s1 = document.getElementById("s1").value;
+    var s2 = document.getElementById("s2").value;
+    if (s1.length < 8) { msg.textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
+    if (s1 !== s2) { msg.textContent = "As duas senhas não são iguais."; return; }
+    var botao = document.getElementById("salvar");
+    botao.disabled = true;
+    msg.textContent = "";
+    fetch(SUPABASE + "/auth/v1/user", {
+      method: "PUT",
+      headers: { "apikey": KEY, "Authorization": "Bearer " + acesso, "Content-Type": "application/json" },
+      body: JSON.stringify({ password: s1 })
+    }).then(function (resposta) {
+      if (resposta.ok) {
+        history.replaceState(null, "", location.pathname);
+        mostrar(telaOk);
+        return null;
+      }
+      return resposta.json().catch(function () { return {}; }).then(function (corpo) {
+        var texto = String(corpo.msg || corpo.message || corpo.error_description || "");
+        if (resposta.status === 401 || resposta.status === 403) {
+          texto = "O link expirou ou já foi usado. Peça outro no app.";
+        } else if (resposta.status === 422) {
+          texto = "A Supabase recusou a senha: " + (texto || "senha fraca");
+        } else if (!texto) {
+          texto = "Não foi possível salvar a senha agora. Tente de novo.";
+        }
+        msg.textContent = texto;
+      });
+    }).catch(function () {
+      msg.textContent = "Sem conexão com a internet. Tente de novo.";
+    }).then(function () { botao.disabled = false; });
+  });
+
+  abrir(lerFragmento());
+})();
+</script>
+</body>
+</html>
