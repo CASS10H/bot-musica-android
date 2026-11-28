@@ -105,10 +105,16 @@
     [form, aviso, telaOk].forEach(function (el) { el.hidden = el !== secao; });
   }
 
+  var RECADOS = {
+    otp_expired: "O link expirou ou já foi usado.",
+    access_denied: "O link não foi aceito."
+  };
+
   function abrir(dados) {
-    if (dados.error_description) {
+    var recado = RECADOS[dados.error_code] || dados.error_description;
+    if (recado) {
       document.getElementById("aviso_texto").textContent =
-        "Este link não vale mais (" + dados.error_description + "). Peça outro no app, em \"Esqueci minha senha\".";
+        recado + " Peça outro no app, em \"Esqueci minha senha\".";
     }
     if (dados.access_token) {
       acesso = dados.access_token;
