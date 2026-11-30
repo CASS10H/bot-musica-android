@@ -76,7 +76,21 @@ jobs:
           node-version: '22'
 
       - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+        shell: bash
+        run: |
+          set -euo pipefail
+          # O runner já vem com o SDK; a ação setup-android@v3 quebra nas imagens
+          # novas ("Failed to find package 'tools'"), então só completamos o que falta.
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1 || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager ausente; o Gradle usa o SDK do runner como está."
+            exit 0
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
 
       - name: Validar ZIP, Python, XML e JavaScript
         shell: bash
@@ -125,6 +139,10 @@ jobs:
 
       - name: Compilar Debug e Release
         shell: bash
+        # A chave de release não entra no repositório; no CI o APK sai com a chave
+        # de depuração só para provar que compila (a publicação é feita localmente).
+        env:
+          VYBE_ALLOW_DEBUG_SIGN: '1'
         run: |
           set -euo pipefail
           chmod +x ./gradlew
