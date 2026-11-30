@@ -179,6 +179,18 @@ class CamadaFinalTests(unittest.TestCase):
         self.assertNotIn("'@' + eu.handle", self.SOCIAL)
         self.assertIn("'@' + (eu.handle || eu.nome || '—')", self.SOCIAL)
 
+    def test_acento_com_gradiente_real(self):
+        # antes --acgrad era chapado (ac2 == ac); agora é um gradiente de verdade
+        self.assertIn("--acgrad:linear-gradient(135deg,#2ee06e 0%,#0fa85f 100%)", self.V4)
+        self.assertIn(".tabs button.on:before{background:var(--acgrad)", self.V4)
+
+    def test_tipografia_equilibrada(self):
+        self.assertIn("text-wrap:balance", self.V4)
+        self.assertIn("font-variant-numeric:tabular-nums", self.V4)
+
+    def test_respiro_entre_blocos(self):
+        self.assertIn("#tab-fila .home-grid{margin-bottom:26px}", self.V4)
+
 
 if __name__ == "__main__":
     unittest.main()

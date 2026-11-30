@@ -42,3 +42,25 @@
   box-shadow:none;margin:0;padding:14px 0}
 #tab-downloads .dl-space .gp{margin-bottom:8px}
 html[data-claro="1"] #tab-downloads .dl-head{background:none;border:0;box-shadow:none}
+
+
+/* ===== 4.3 — Identidade: tipografia, gradiente de acento e respiro ===== */
+
+/* tipografia: renderização mais nítida e títulos equilibrados */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+h1,h2,#tab-fila .home-top h1,#tab-bib>.home-top h1,#tab-search .search-page h2,
+#tab-downloads .dl-head h1,.more-hero h2{text-wrap:balance}
+p,.gd{text-wrap:pretty}
+
+/* números tabulares: durações e contadores não "pulam" de largura */
+.vfp-progress span,#vmp-time,.dlcount,.soc-eu-numeros{font-variant-numeric:tabular-nums}
+
+/* acento com gradiente REAL (antes --acgrad era chapado: ac2 == ac) */
+:root{--acgrad:linear-gradient(135deg,#2ee06e 0%,#0fa85f 100%)}
+.tabs button.on:before{background:var(--acgrad);box-shadow:0 0 14px var(--acglow)}
+#tab-fila .home-top .eyebrow:before{background:var(--acgrad)}
+
+/* respiro: mais ar entre os blocos da Início */
+#tab-fila .home-top{margin-bottom:24px}
+#tab-fila .home-grid{margin-bottom:26px}
+#tab-fila .rail{gap:22px 16px}

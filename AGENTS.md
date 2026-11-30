@@ -639,9 +639,11 @@
   `#tab-fila .home-tile`, não `.home-tile`); `!important` só se não houver seletor melhor.
 - `vybe-3-compat.css` fica por último de propósito: só age em WebView antiga
   (`@supports not (background: color-mix(...))`) e não interfere nos aparelhos atuais.
-- As melhorias recentes ficam em `vybe-4.css` (blocos `4.1` e `4.2`): atalho da Início
-  com o play na mesma linha, estados vazios em cartão horizontal e **Downloads em
-  seções planas com fio** (sem cartão), como na referência.
+- As melhorias recentes ficam em `vybe-4.css`: `4.1` atalho da Início com o play na
+  mesma linha e estados vazios em cartão horizontal; `4.2` **Downloads em seções planas
+  com fio** (sem cartão); `4.3` **identidade** — `--acgrad` vira gradiente real (antes era
+  chapado, `ac2 == ac`), tipografia com `text-wrap:balance`/números tabulares e mais
+  respiro entre os blocos.
 - No **celular**, os assets são copiados do APK para `filesDir/bot-musica` no
   `BotService.onCreate` (`copyAssets`). Editar o fonte **não** muda o app instalado:
   é preciso **recompilar o APK e reinstalar** (o serviço recopia os assets ao iniciar).
