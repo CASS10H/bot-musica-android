@@ -32,3 +32,13 @@
 #tab-fila .rail.vazio .empty .o{float:none;margin:0;width:40px;height:40px;flex:0 0 auto}
 #tab-fila .rail.vazio .empty b{flex:1 1 auto;margin:0;font-size:14px}
 #tab-fila .rail.vazio .empty span{flex:1 1 100%;margin:0;max-width:none}
+
+
+/* ===== 4.2 — Downloads: seções planas com fio (sem cartão), como na referência ===== */
+#tab-downloads .dl-head{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+#tab-downloads .offline-mode-row{background:none;border:0;border-top:1px solid var(--ln);border-radius:0;
+  margin:0;padding:14px 0}
+#tab-downloads .dl-space{background:none;border:0;border-top:1px solid var(--ln);border-radius:0;
+  box-shadow:none;margin:0;padding:14px 0}
+#tab-downloads .dl-space .gp{margin-bottom:8px}
+html[data-claro="1"] #tab-downloads .dl-head{background:none;border:0;box-shadow:none}

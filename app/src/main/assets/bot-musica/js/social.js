@@ -214,15 +214,15 @@ function socPintarFundo(elemento, valor, { avatar = false, nome = '' } = {}) {
 function socPintarEu(aviso = '', erro = false) {
   const eu = SOC.eu;
   const chip = $('#social-eu-avatar'); if (chip) chip.innerHTML = eu ? socAvatar(eu) : ic('user');
-  const nome = $('#social-eu-nome'); if (nome) nome.textContent = eu ? (eu.nome || eu.handle) : 'Entrar no Social';
-  const alvo = $('#social-eu-handle'); if (alvo) alvo.textContent = eu ? '@' + eu.handle : '@—';
+  const nome = $('#social-eu-nome'); if (nome) nome.textContent = eu ? (eu.nome || eu.handle || 'Meu perfil') : 'Entrar no Social';
+  const alvo = $('#social-eu-handle'); if (alvo) alvo.textContent = eu ? '@' + (eu.handle || eu.nome || '—') : '@—';
   const cfgAv = $('#cfg-eu-avatar'); if (cfgAv) cfgAv.innerHTML = eu ? socAvatar(eu) : ic('user');
-  const cfgNome = $('#cfg-eu-nome'); if (cfgNome) cfgNome.textContent = eu ? (eu.nome || eu.handle) : 'Meu perfil';
-  const cfgHandle = $('#cfg-eu-handle'); if (cfgHandle) cfgHandle.textContent = eu ? '@' + eu.handle : '@—';
+  const cfgNome = $('#cfg-eu-nome'); if (cfgNome) cfgNome.textContent = eu ? (eu.nome || eu.handle || 'Meu perfil') : 'Meu perfil';
+  const cfgHandle = $('#cfg-eu-handle'); if (cfgHandle) cfgHandle.textContent = eu ? '@' + (eu.handle || eu.nome || '—') : '@—';
 
   const edAv = $('#pe-av'); if (edAv) edAv.innerHTML = eu ? socAvatar(eu, 'av-lg') : ic('user');
-  const edNome = $('#pe-nome'); if (edNome) edNome.textContent = eu ? (eu.nome || eu.handle) : 'Seu perfil';
-  const edHandle = $('#pe-handle'); if (edHandle) edHandle.textContent = eu ? '@' + eu.handle : '@—';
+  const edNome = $('#pe-nome'); if (edNome) edNome.textContent = eu ? (eu.nome || eu.handle || 'Seu perfil') : 'Seu perfil';
+  const edHandle = $('#pe-handle'); if (edHandle) edHandle.textContent = eu ? '@' + (eu.handle || eu.nome || '—') : '@—';
   const tags = $('#social-eu-tags'); if (tags) tags.innerHTML = eu ? socTags(eu.tags) : '';
   const nums = $('#social-eu-numeros');
   if (nums) nums.textContent = eu ? `${eu.seguidores} seguidores · ${eu.seguindo} seguindo · ${eu.publicacoes} publicações` : '';

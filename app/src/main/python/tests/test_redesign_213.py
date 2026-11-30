@@ -159,5 +159,26 @@ class AcabamentoTests(unittest.TestCase):
         self.assertLess(self.HTML.index("vybe-3-8.css"), self.HTML.index("vybe-3-compat.css"))
 
 
+class CamadaFinalTests(unittest.TestCase):
+    """vybe-4.css (camada final) — melhorias do editorial e robustez do Social."""
+
+    RAIZ = pathlib.Path(__file__).resolve().parents[2] / "assets" / "bot-musica"
+    V4 = (RAIZ / "css" / "vybe-4.css").read_text(encoding="utf-8")
+    SOCIAL = (RAIZ / "js" / "social.js").read_text(encoding="utf-8")
+
+    def test_atalho_com_play_na_mesma_linha(self):
+        self.assertIn("#tab-fila .home-tile{grid-template-columns:54px minmax(0,1fr) 40px}", self.V4)
+
+    def test_downloads_sem_cartao(self):
+        self.assertIn("#tab-downloads .dl-head{background:none;border:0", self.V4)
+        self.assertIn("#tab-downloads .offline-mode-row{background:none;border:0;border-top:1px solid var(--ln)", self.V4)
+        self.assertIn("#tab-downloads .dl-space{background:none;border:0;border-top:1px solid var(--ln)", self.V4)
+
+    def test_handle_do_social_com_fallback(self):
+        # sem fallback o selo mostrava "@undefined" quando o handle vinha vazio
+        self.assertNotIn("'@' + eu.handle", self.SOCIAL)
+        self.assertIn("'@' + (eu.handle || eu.nome || '—')", self.SOCIAL)
+
+
 if __name__ == "__main__":
     unittest.main()
