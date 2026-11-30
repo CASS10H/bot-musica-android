@@ -132,6 +132,63 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 
 .sw.on{background:var(--ac)}
 .sw.on:after{background:var(--onac)}
 
+/* ---------- 5b. Polimento das telas restantes (Etapas 3–8) ---------- */
+/* Auth: login, cadastro, recuperação e diagnóstico */
+.auth{background:var(--bg)}
+.auth .card{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-xl);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.auth .logo .mark{box-shadow:0 12px 30px var(--acglow)}
+.auth-modes{background:var(--s2);border-radius:var(--r-pill);padding:3px;border:1px solid var(--ln)}
+.auth-mode{border-radius:var(--r-pill);color:var(--mu)}
+.auth-mode.is-on{background:var(--s1);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.auth .ip input{background:var(--s2);border:1px solid var(--ln);border-radius:var(--r-sm)}
+.auth .err{color:var(--danger)}
+.diag-pre{background:var(--s2);border:1px solid var(--ln);border-radius:var(--r-sm);color:var(--mu)}
+
+/* Busca */
+#tab-search .search-row input{border-radius:var(--r-pill)}
+#tab-search .search-filters{scrollbar-width:none}
+#tab-search .search-filter.on{background:var(--acgrad);color:var(--onac);border-color:transparent}
+#tab-search .search-hint .sh-item{border-top:1px solid var(--ln)}
+#tab-search .search-page .card{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-lg)}
+
+/* Playlist */
+#tab-pl .pl-hero{border-bottom:1px solid var(--ln)}
+#tab-pl .pl-hero-cover{border-radius:var(--r-lg);border:1px solid var(--ln)}
+#tab-pl .pl-hero-name{letter-spacing:-.03em}
+#tab-pl .pl-actions .pl-play{background:var(--acgrad);color:var(--onac);border-radius:var(--r);box-shadow:0 10px 26px var(--acglow)}
+#tab-pl .pl-tracks .pl-track{border-bottom:1px solid var(--ln)}
+#tab-pl .pl-menu{background:var(--s2);border:1px solid var(--ln2);border-radius:var(--r)}
+
+/* Downloads */
+#tab-downloads .downloads-kicker{color:var(--ac-text);letter-spacing:.14em;font-weight:700}
+#tab-downloads .dl-space{background:none;border:0;border-top:1px solid var(--ln)}
+#tab-downloads .offline-mode-row{border-top:1px solid var(--ln)}
+#tab-downloads .espaco-barras i{background:var(--acgrad)}
+
+/* Importar */
+#tab-imp .dz{border:1.5px dashed var(--ln2);border-radius:var(--r-lg);background:var(--s1)}
+#tab-imp .dz:hover{border-color:var(--ac);background:var(--s2)}
+#tab-imp .pb{background:var(--s2);border-radius:var(--r-pill)}
+#tab-imp .pb i{background:var(--acgrad)}
+
+/* Sistema / Arquivos */
+#tab-sis .more-kicker,#tab-arq .more-kicker{color:var(--ac-text);letter-spacing:.14em;font-weight:700}
+#tab-sis .more-hero,#tab-arq .more-hero{border-bottom:1px solid var(--ln)}
+#tab-sis .card,#tab-arq .card{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-lg)}
+#tab-sis .sis-mais{border-top:1px solid var(--ln)}
+#tab-sis .conv-lista{border:1px solid var(--ln);border-radius:var(--r)}
+#tab-arq .escuta-barras i{background:var(--acgrad)}
+#tab-arq .stats-tops .card{border-radius:var(--r)}
+
+/* Overlays */
+#tab-ov .ovl{border:1px solid var(--ln);border-radius:var(--r-lg);background:var(--s1)}
+#tab-ov .pv,#tab-ov .pvm{border:1px solid var(--ln);border-radius:var(--r)}
+#tab-ov .full{background:var(--s2)}
+#tab-ov .h3{letter-spacing:-.02em}
+
+/* Chat embutido */
+#tab-chat .fr{border:1px solid var(--ln);border-radius:var(--r-lg);overflow:hidden;background:var(--s1)}
+
 /* ---------- 6. Player e sheets ---------- */
 #vybe-fullplayer:before{background:var(--s1);border-top:1px solid var(--ln);border-radius:var(--r-xl) var(--r-xl) 0 0}
 .vfp-controls .main-play{background:var(--acgrad)!important;color:var(--onac);border-radius:var(--r-lg);

@@ -45,6 +45,26 @@ class CarregamentoTests(unittest.TestCase):
         self.assertIn(".v-pulse", CSS)
 
 
+class PolimentoTests(unittest.TestCase):
+    def test_g_utilitario_restaurado(self):
+        # .g é "crescer" no painel; o vybe-3-7.css (chat) pinta .g como "presente".
+        self.assertIn(".g{flex:1;min-width:0;background:none;border:0;padding:0}", CSS)
+
+    def test_logo_com_barras_visiveis(self):
+        self.assertIn(".mark i{background:var(--onac)", CSS)
+
+    def test_dl_bar_nao_e_progresso(self):
+        # .dl-bar é a linha de ações; pintar fundo quebra o cabeçalho de Downloads.
+        self.assertNotIn("#tab-downloads .dl-bar{", CSS)
+
+    def test_barras_preenchem_o_i(self):
+        self.assertIn("#tab-downloads .espaco-barras i{background:var(--acgrad)}", CSS)
+        self.assertIn("#tab-arq .escuta-barras i{background:var(--acgrad)}", CSS)
+
+    def test_auth_card_pulso(self):
+        self.assertIn(".auth .card{background:var(--s1)", CSS)
+
+
 class VersaoTests(unittest.TestCase):
     def test_versao_4_0_0(self):
         self.assertEqual(VERSAO["versao"], "4.0.0")
