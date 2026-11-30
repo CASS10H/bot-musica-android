@@ -212,7 +212,7 @@ class CamadaFinalTests(unittest.TestCase):
     def test_versao_4_0_0(self):
         import json
         v = json.loads((pathlib.Path(__file__).resolve().parents[5] / "version.json").read_text(encoding="utf-8"))
-        self.assertEqual(v["versao"], "4.3.0")
+        self.assertEqual(v["versao"], "1.0")
         self.assertEqual(v["code"], 81)
 
 

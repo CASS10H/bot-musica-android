@@ -24,7 +24,7 @@ REPO = "CASS10H/bot-musica-android"
 VERSAO_JSON = Path(__file__).resolve().parent.parent / "version.json"
 API = "https://api.github.com"
 CABECALHOS = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
-NOME_APK = re.compile(r"^VYBE-([0-9]+\.[0-9]+\.[0-9]+)\.apk$")
+NOME_APK = re.compile(r"^VYBE-([0-9]+\.[0-9]+(?:\.[0-9]+)?)\.apk$")
 
 
 def versao_do_projeto() -> dict:
