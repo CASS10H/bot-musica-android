@@ -745,3 +745,32 @@
   do runner (`ANDROID_SDK_ROOT`) e instala só `platforms;android-35` +
   `build-tools;35.0.0`. Como `.chaves/` não vai para o repositório, o build do CI roda
   com `VYBE_ALLOW_DEBUG_SIGN=1` (o APK de release publicado é assinado localmente).
+
+## 1.0.1 — barra inferior adaptativa (versionCode 82)
+- Sintoma: em parte dos aparelhos (típico de navegação por 3 botões) a barra
+  inferior ficava com um vão grande acima da barra nativa do Android.
+- Causa: espaço da área segura contado duas vezes. O `MainActivity` já reserva
+  status bar/barra de navegação/recorte com `setDecorFitsSystemWindows(false)` +
+  `setPadding` no container do WebView, mas o CSS somava
+  `env(safe-area-inset-bottom)` por cima (`.tabs`, `main`, mini player, toasts).
+  O WebView informa esse recorte mesmo quando a view já está deslocada — daí só
+  alguns aparelhos (WebView/fabricante que reporta a área) e só com 3 botões
+  (inset de 48dp; gestos fica em ~24dp e passa quase despercebido).
+- Regra única: `--inset-t/-b/-l/-r` são a única fonte. Valem 0 no APK (o nativo
+  desconta) e viram `env()` só no navegador, via `ajustarInsets()` do painel.js
+  (que zera as variáveis quando `TikMusicAuth`/`VybeApp`/`VybePlayer` existem).
+  Nenhuma folha carregada pode usar `env(safe-area-inset-*)` direto —
+  `tests/test_insets_nav.py` falha se alguém reintroduzir.
+- `.tabs` usa `height:calc(var(--nav) + var(--inset-b))` + `padding-bottom:var(--inset-b)`
+  (border-box): o inset entra uma vez, como respiro interno que só existe fora do APK.
+- Nativo: a união de insets inclui `tappableElement()` além de `systemBars()`,
+  `displayCutout()` e `ime()` — cobre fabricante que só informa a barra de 3 botões nesse tipo.
+- Medido com Chromium + `Emulation.setSafeAreaInsetsOverride` (inset 24/48/72px,
+  320→800px de largura): antes a barra ficava 58+inset com inset de espaço morto;
+  depois 58 de barra e 0 de espaço morto, botões sempre dentro.
+- Assinatura: `.chaves/` foi perdida no reset do ambiente e o release 1.0 saiu
+  assinado com a chave de **debug** efêmera do sandbox (CN=Android Debug). Foi
+  gerada uma chave fixa do projeto (`.chaves/vybe-release.jks`, CN=VYBE,
+  sha256 68ae52…) e ela precisa de backup fora do repositório. Consequência: a
+  1.0.1 não instala por cima da 1.0 — uma desinstalação é necessária; daqui em
+  diante as versões instalam por cima umas das outras.

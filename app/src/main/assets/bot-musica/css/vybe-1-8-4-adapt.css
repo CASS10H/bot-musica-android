@@ -11,6 +11,18 @@
   --v26-border:var(--edge);
   --v26-surface:var(--s1);
   --v26-surface-soft:rgba(255,255,255,.035);
+
+  /* Áreas seguras — fonte única. Dentro do APK o MainActivity já reserva status
+     bar, barra de navegação e recorte no container do WebView, então tudo é 0 e
+     nenhuma tela soma nada. Fora do APK (navegador com viewport-fit=cover) o
+     painel.js troca estes valores por env(safe-area-inset-*). Nunca use env()
+     direto nas folhas: em aparelhos com navegação por 3 botões o WebView informa
+     um recorte que o container já descontou, e a soma aparecia como um vão
+     grande entre a barra inferior e a barra nativa. */
+  --inset-t:0px;
+  --inset-b:0px;
+  --inset-l:0px;
+  --inset-r:0px;
 }
 
 #tab-social,#tab-perfil,#tab-perfiledit,#tab-plsocial{--soc-ac:var(--ac); --soc-ac-2:var(--ac2); --soc-ink:var(--onac); --soc-halo:var(--acglow); --soc-ln:var(--edge); --soc-sup:var(--s2); --soc-sup-2:var(--s3); --soc-ac-tx:var(--ac); --soc-raio:16px; --soc-gap:10px;}

@@ -1,14 +1,20 @@
 /* Lógica do painel VYBE (separada do HTML na 1.9.0). */
-/* Áreas seguras: no APK o container nativo já reserva as barras do sistema, então as
-   variáveis ficam em 0. Fora do APK (navegador, com viewport-fit=cover) quem informa
-   os recortes é o CSS, via env() — assim o mesmo arquivo serve aos dois. */
-if (!(window.VybeApp || window.TikMusicAuth)) {
-  const raizInset = document.documentElement.style;
-  raizInset.setProperty('--inset-t', 'env(safe-area-inset-top, 0px)');
-  raizInset.setProperty('--inset-b', 'env(safe-area-inset-bottom, 0px)');
-  raizInset.setProperty('--inset-l', 'env(safe-area-inset-left, 0px)');
-  raizInset.setProperty('--inset-r', 'env(safe-area-inset-right, 0px)');
-}
+/* Áreas seguras: no APK o MainActivity reserva as barras no container do WebView, então
+   --inset-* fica em 0 e nenhuma tela soma espaço. Fora do APK (navegador com
+   viewport-fit=cover) a única fonte é env(safe-area-inset-*), aplicada só aqui — o CSS
+   nunca usa env() direto. */
+const ponteNativa = () => !!(window.VybeApp || window.TikMusicAuth || window.VybePlayer);
+const ajustarInsets = () => {
+  const raiz = document.documentElement.style;
+  const lados = {'--inset-t': 'top', '--inset-b': 'bottom', '--inset-l': 'left', '--inset-r': 'right'};
+  for (const [variavel, lado] of Object.entries(lados)) {
+    if (ponteNativa()) raiz.removeProperty(variavel);   // o container nativo já descontou
+    else raiz.setProperty(variavel, `env(safe-area-inset-${lado}, 0px)`);
+  }
+};
+ajustarInsets();
+// Ponte que aparece depois do primeiro parse (WebView recriado) não deixa resíduo.
+document.addEventListener('DOMContentLoaded', ajustarInsets);
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -140,6 +140,11 @@ class MainActivity : Activity() {
         // espaço das barras do sistema é este container, não o CSS. A faixa das barras
         // fica com o fundo escuro do app (contraste dos ícones preservado) e o painel
         // recebe exatamente a área livre — sem contar a área segura duas vezes.
+        //
+        // Contrato com o painel: como o espaço é descontado aqui, as folhas de estilo
+        // mantêm --inset-* em 0 e nunca usam env(safe-area-inset-*) direto. Somar o
+        // env() do WebView por cima era o que abria o vão acima da barra de navegação
+        // em aparelhos com 3 botões (o WebView informa o recorte mesmo já deslocado).
         val root = FrameLayout(this)
         root.setBackgroundColor(ContextCompat.getColor(this, R.color.tikmusic_bg))
         root.systemUiVisibility = if (Build.VERSION.SDK_INT < 30) {
@@ -154,9 +159,12 @@ class MainActivity : Activity() {
         var ultimosInsets = intArrayOf(-1, -1, -1, -1)
         root.setOnApplyWindowInsetsListener { v, insets ->
             val barras = if (Build.VERSION.SDK_INT >= 30) {
+                // tappableElement cobre fabricantes que informam a barra de 3 botões
+                // só nesse tipo; a união fica com o maior valor de cada lado.
                 insets.getInsets(
                     WindowInsets.Type.systemBars() or
                         WindowInsets.Type.displayCutout() or
+                        WindowInsets.Type.tappableElement() or
                         WindowInsets.Type.ime()
                 ).let { intArrayOf(it.left, it.top, it.right, it.bottom) }
             } else {
