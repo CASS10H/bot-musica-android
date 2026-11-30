@@ -91,6 +91,8 @@ function mostrarLogin() {
   logado = false; au.pause();
   $('#recuperar')?.classList.add('hide');
   $('#login').classList.remove('hide'); $('#app').classList.add('hide');
+  // Quem saiu (ou pediu a recuperação) volta para "Entrar", não para o cadastro.
+  aplicarModoAuth('entrar');
 }
 async function api(p, b, method, opts) {
   const silencioso = !!(opts && opts.silencioso);
