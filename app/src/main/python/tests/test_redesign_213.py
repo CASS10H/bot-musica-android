@@ -106,7 +106,7 @@ class CamadasV3Tests(unittest.TestCase):
 
     def test_painel_carrega_camadas_na_ordem(self):
         html = (self.RAIZ / "painel.html").read_text(encoding="utf-8")
-        ordem = ["painel.css", "vybe-3-8.css", "vybe-4.css", "vybe-3-compat.css"]
+        ordem = ["design-1-8-4.css", "vybe-1-8-4-adapt.css"]
         posicoes = [html.index(f'css/{n}"') for n in ordem]
         self.assertEqual(posicoes, sorted(posicoes))
 
@@ -120,11 +120,12 @@ class CamadasV3Tests(unittest.TestCase):
             self.assertNotIn(f'css/{nome}"', html, nome)
 
     def test_camada_de_ajustes_carrega_depois_das_3x(self):
-        """vybe-4.css é a última camada incondicional: precisa vencer as vybe-3*."""
-        self.assertTrue((self.RAIZ / "css" / "vybe-4.css").is_file())
+        """A camada de adaptação precisa vencer o design base do 1.8.4."""
+        self.assertTrue((self.RAIZ / "css" / "vybe-1-8-4-adapt.css").is_file())
         html = (self.RAIZ / "painel.html").read_text(encoding="utf-8")
-        self.assertLess(html.index('css/vybe-3-8.css"'), html.index('css/vybe-4.css"'))
-        self.assertLess(html.index('css/vybe-4.css"'), html.index('css/vybe-3-compat.css"'))
+        self.assertLess(html.index('css/design-1-8-4.css"'),
+                        html.index('css/vybe-1-8-4-adapt.css"'))
+        self.assertNotIn('css/vybe-4.css"', html)
 
     def test_camadas_sao_so_css(self):
         for arquivo in sorted((self.RAIZ / "css").glob("vybe-3*.css")):
@@ -154,9 +155,11 @@ class AcabamentoTests(unittest.TestCase):
         self.assertIn("#vybe-fullplayer .vfp-bottom{margin-top:auto}", self.CSS14)
 
     def test_rede_de_seguranca_para_webview_antiga(self):
+        # O 1.8.4 não usa color-mix, então a camada de compatibilidade (mantida
+        # no disco) não é mais necessária nem carregada.
         self.assertIn("@supports not (background: color-mix(in srgb, #000 50%, #fff))", self.COMPAT)
-        self.assertIn('<link rel="stylesheet" href="css/vybe-3-compat.css">', self.HTML)
-        self.assertLess(self.HTML.index("vybe-3-8.css"), self.HTML.index("vybe-3-compat.css"))
+        self.assertNotIn("color-mix", (self.RAIZ / "css" / "design-1-8-4.css").read_text(encoding="utf-8"))
+        self.assertIn('<link rel="stylesheet" href="css/design-1-8-4.css">', self.HTML)
 
 
 class CamadaFinalTests(unittest.TestCase):
@@ -209,8 +212,8 @@ class CamadaFinalTests(unittest.TestCase):
     def test_versao_4_0_0(self):
         import json
         v = json.loads((pathlib.Path(__file__).resolve().parents[5] / "version.json").read_text(encoding="utf-8"))
-        self.assertEqual(v["versao"], "4.0.0")
-        self.assertEqual(v["code"], 78)
+        self.assertEqual(v["versao"], "4.1.0")
+        self.assertEqual(v["code"], 79)
 
 
 if __name__ == "__main__":

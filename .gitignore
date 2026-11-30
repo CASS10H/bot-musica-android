@@ -26,3 +26,4 @@ pc/dist/
 
 # pacotes-fonte recebidos (o conteudo ja esta extraido no repositorio)
 *.zip
+.agents_tmp/
