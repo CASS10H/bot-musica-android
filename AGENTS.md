@@ -679,3 +679,17 @@
 - O 1.8.4 não usa `color-mix`, então `vybe-3-compat.css` não é mais necessário.
 - Testes: `pip install -r app/src/main/python/requirements.txt` e
   `cd app/src/main/python && python3 -m unittest discover -s tests`.
+
+## Perfil na nuvem: `profiles.handle` e o erro 23502 (4.2.0)
+- `profiles.handle` é NOT NULL **sem valor padrão**; os outros NOT NULL têm default.
+  Qualquer INSERT/upsert que mande só `id` + `display_name` morre em 23502.
+- Único caminho de criação: `social.garantir_perfil(token, uid, nome)`. Chamado no
+  login (`/api/auth/supabase`), no sync (`/api/supabase/sync`), em `GET /api/social/eu`
+  e no início de `social.atualizar_perfil`. Nunca recalcula o @ de quem já tem perfil.
+- O @ vem de `social.handle_base` (nome normalizado ou `user` + 6 do UUID) e
+  `social.handle_livre` (base, base_2, base_3…); é determinístico, nunca sorteado.
+- No banco, `supabase/social/06-perfil-obrigatorio.sql` fecha o buraco: trigger
+  `perfil_handle_ausente` (BEFORE INSERT preenche o @), `handle_new_user()` criando o
+  perfil completo no cadastro e backfill de contas sem perfil.
+- Não volte a usar `POST profiles?on_conflict=id` com payload parcial: era a origem
+  do 23502 que derrubava o sync.

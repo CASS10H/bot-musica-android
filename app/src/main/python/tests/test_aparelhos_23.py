@@ -13,6 +13,7 @@ import unittest
 os.environ.setdefault("BOT_DATA_DIR", tempfile.mkdtemp(prefix="vybe-aparelhos23-"))
 
 import bot  # noqa: E402
+import social  # noqa: E402
 
 
 class _Nuvem:
@@ -70,11 +71,23 @@ class _Base(unittest.TestCase):
         self.sessao.supabase_token = "token"
         self._orig_auth = bot.auth
         bot.auth = lambda req: self.sessao
+        # O perfil agora é criado por `social`, que fala HTTP direto: o mesmo dublê
+        # atende os dois caminhos para o teste não tocar na nuvem.
+        self._orig_lista, self._orig_pedido = social._lista, social._pedido
+        social._lista = self._social_lista
+        social._pedido = self._social_pedido
         self.cliente = TestClient(bot.app)
+
+    async def _social_lista(self, token, tabela, **params):
+        return await self.nuvem(token, "GET", tabela, params=params) or []
+
+    async def _social_pedido(self, token, metodo, caminho, params=None, corpo=None, prefer=None):
+        return await self.nuvem(token, metodo, caminho, params=params, payload=corpo, prefer=prefer)
 
     def tearDown(self):
         bot.auth = self._orig_auth
         bot.sb_request = self._orig_sb
+        social._lista, social._pedido = self._orig_lista, self._orig_pedido
 
 
 def _faixa(vid, titulo="Musica", artista="Ana"):

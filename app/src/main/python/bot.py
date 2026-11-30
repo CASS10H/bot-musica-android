@@ -1697,6 +1697,12 @@ async def api_auth_supabase(req: Request):
         s.supabase_expires_at = int(json.loads(base64.urlsafe_b64decode(payload.encode()).decode()).get("exp") or 0)
     except Exception:
         s.supabase_expires_at = 0
+    # O perfil na nuvem nasce aqui também, e não só no sync: quem entra e nunca abre
+    # a tela de sincronização continua com perfil (e @) válidos.
+    try:
+        await social.garantir_perfil(token, suid, nome)
+    except Exception as exc:
+        registrar_erro("perfil", exc)
     response = entrar_como(row["id"])
     response.headers["X-TikMusic-Auth"] = "supabase"
     return response
@@ -1849,7 +1855,12 @@ async def api_supabase_sync(req: Request):
     fila_local_antes = fila_local_antes if isinstance(fila_local_antes, dict) else {}
     try:
         # Perfil e configurações: upsert com o JWT do usuário, respeitando RLS.
-        await sb_request(token, "POST", "profiles?on_conflict=id", payload={"id": uid, "display_name": s.nome}, prefer="resolution=merge-duplicates,return=minimal")
+        # O perfil não bloqueia a sincronização: se a nuvem de perfis falhar, os
+        # ajustes ainda sobem e o erro fica registrado no diagnóstico.
+        try:
+            await social.garantir_perfil(token, uid, s.nome)
+        except Exception as exc:
+            registrar_erro("perfil", exc)
         remote_settings = await sb_request(token, "GET", "user_settings", params={"select":"settings,updated_at", "user_id":f"eq.{uid}", "limit":"1"})
         local_mark = db.execute("SELECT valor FROM sync_meta WHERE chave=?", ("settings_local_updated:" + uid,)).fetchone()
         if remote_settings and isinstance(remote_settings[0].get("settings"), dict):
@@ -2154,6 +2165,7 @@ async def _social(req, acao):
 @app.get("/api/social/eu")
 async def api_social_eu(req: Request):
     async def acao(s):
+        await social.garantir_perfil(s.supabase_token, s.supabase_uid, s.nome)
         return await social.eu(s.supabase_token, s.supabase_uid)
 
     return await _social(req, acao)
@@ -2164,7 +2176,8 @@ async def api_social_salvar_eu(req: Request):
     d = await req.json()
 
     async def acao(s):
-        perfil = await social.atualizar_perfil(s.supabase_token, s.supabase_uid, d if isinstance(d, dict) else {})
+        perfil = await social.atualizar_perfil(s.supabase_token, s.supabase_uid,
+                                               d if isinstance(d, dict) else {}, s.nome)
         if perfil.get("handle"):
             db.execute("INSERT INTO sync_meta(chave,valor) VALUES(?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor",
                        ("social_handle:" + str(s.supabase_uid), perfil["handle"]))

@@ -68,6 +68,36 @@ def validar_handle(texto) -> str:
     return handle
 
 
+def handle_base(nome, uid) -> str:
+    """Primeiro @ da série: o nome normalizado ou, se ele não servir, o começo do UUID.
+
+    Determinístico de propósito: o mesmo usuário sempre chega ao mesmo candidato, e
+    quem resolve empate é `handle_livre`, nunca um sorteio.
+    """
+    base = normalizar_handle(nome)
+    if not HANDLE_RE.fullmatch(base):
+        digitos = re.sub(r"[^a-z0-9]", "", str(uid or "").lower())[:6]
+        base = "user" + digitos if digitos else "usuario"
+    return base
+
+
+def candidatos_handle(base, uid):
+    """Série determinística de @: base, base_2, base_3… e, por fim, base_<uuid>.
+
+    Não consulta os @ de outras contas de propósito: o RLS de `profiles` esconde
+    perfil privado, então a lista de ocupados estaria incompleta. Quem diz se o @
+    está livre é o índice único, na hora do INSERT.
+    """
+    yield base
+    for numero in range(2, 21):
+        sufixo = f"_{numero}"
+        yield base[:20 - len(sufixo)] + sufixo
+    digitos = re.sub(r"[^a-z0-9]", "", str(uid or "").lower())
+    for tamanho in (4, 6, 8):
+        sufixo = "_" + (digitos[:tamanho] or "x")
+        yield base[:20 - len(sufixo)] + sufixo
+
+
 def _texto(valor, limite: int) -> str:
     return re.sub(r"\s+", " ", str(valor or "")).strip()[:limite]
 
@@ -220,6 +250,53 @@ async def _tags_por_usuario(token, ids) -> dict:
 
 # ------------------------------------------------------------------ perfil próprio
 COLUNAS_PERFIL = "id,handle,display_name,bio,avatar_url,is_public,share_activity,handle_editado"
+# Colunas NOT NULL sem valor padrão no banco (`handle`) e as que o PostgREST precisa
+# receber explicitamente para o INSERT nunca cair em 23502.
+PERFIL_NOVO = {"is_public": False, "share_activity": False, "handle_editado": False}
+
+
+async def garantir_perfil(token, uid, nome="") -> dict:
+    """Cria o perfil na nuvem quando ele não existe; se existe, só acerta o nome.
+
+    É o único caminho de criação: login, sincronização e qualquer gravação de perfil
+    passam por aqui, então a criação não depende de uma tela específica. O @ nunca é
+    recalculado para quem já tem perfil — só o primeiro cadastro escolhe um.
+    """
+    uid = str(uid or "")
+    if not UUID_RE.fullmatch(uid):
+        raise SocialError("Sua sessão da nuvem não tem um usuário válido. Entre novamente.", 401)
+    nome = _texto(nome, 60)
+    linhas = await _lista(token, "profiles", select=COLUNAS_PERFIL, id=f"eq.{uid}", limit=1)
+    if linhas:
+        atual = linhas[0]
+        if nome and nome != str(atual.get("display_name") or ""):
+            await _pedido(token, "PATCH", "profiles", params={"id": f"eq.{uid}"},
+                          corpo={"display_name": nome}, prefer="return=minimal")
+            atual["display_name"] = nome
+        return atual
+
+    base = handle_base(nome or "usuario", uid)
+    corpo = {"id": uid, "display_name": nome or "usuario", "handle": base, **PERFIL_NOVO}
+    for candidato in list(candidatos_handle(base, uid))[:12]:
+        corpo["handle"] = candidato
+        try:
+            # `ignore-duplicates`: dois aparelhos criando ao mesmo tempo viram um
+            # perfil só, sem erro de chave primária.
+            await _pedido(token, "POST", "profiles", corpo=corpo,
+                          prefer="resolution=ignore-duplicates,return=minimal")
+            break
+        except SocialError as exc:
+            if exc.status != 409:
+                raise
+            # 409 é @ já usado por outra conta: tenta o próximo da série. Se o
+            # perfil já existe (corrida com outro aparelho), ele é a resposta.
+            linhas = await _lista(token, "profiles", select=COLUNAS_PERFIL, id=f"eq.{uid}", limit=1)
+            if linhas:
+                return linhas[0]
+    else:
+        raise SocialError("Não foi possível criar seu perfil na nuvem agora. Tente de novo.", 409)
+    linhas = await _lista(token, "profiles", select=COLUNAS_PERFIL, id=f"eq.{uid}", limit=1)
+    return linhas[0] if linhas else {"id": uid, **corpo}
 
 
 async def eu(token, uid) -> dict:
@@ -236,7 +313,10 @@ async def eu(token, uid) -> dict:
     return perfil
 
 
-async def atualizar_perfil(token, uid, dados) -> dict:
+async def atualizar_perfil(token, uid, dados, nome="") -> dict:
+    # O PATCH do PostgREST em linha inexistente devolve 204 sem criar nada; garantir
+    # o perfil antes evita "salvou mas sumiu" para quem nunca sincronizou.
+    await garantir_perfil(token, uid, nome)
     corpo = {}
     if "bio" in dados:
         corpo["bio"] = _texto(dados.get("bio"), BIO_MAX)

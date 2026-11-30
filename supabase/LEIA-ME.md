@@ -160,6 +160,7 @@ Os arquivos de `supabase/social/` criam o que a aba Social usa. Rode **nesta ord
 | `03-politicas.sql` | RLS em tudo: perfil privado só do dono, post só para quem segue e quando o autor publica | recria as políticas |
 | `04-funcoes.sql` | contadores e rankings (`SECURITY DEFINER`, `search_path` fixo) | `create or replace` |
 | `05-tags-membro.sql` | catálogo `member_tags` + `user_tags` (concessão só por admin) | `on conflict do nothing` |
+| `06-perfil-obrigatorio.sql` | `handle` preenchido no INSERT (trigger), cadastro via `auth.users` criando o perfil completo e backfill de contas sem perfil | idempotente |
 
 Conferência rápida depois de rodar:
 
@@ -168,6 +169,9 @@ select count(*) from public.profiles where handle is not null;          -- todos
 select policyname, tablename, cmd from pg_policies
  where schemaname = 'public' and tablename like any (array['social_posts','user_follows','profiles']);
 select * from public.member_tags order by codigo;                        -- 13 linhas
+select count(*) from auth.users u left join public.profiles p on p.id = u.id
+ where p.id is null;                                                      -- 0 sem perfil
+select lower(handle), count(*) from public.profiles group by 1 having count(*) > 1;  -- vazio
 ```
 
 Regras que a interface assume e o banco garante:
@@ -177,5 +181,8 @@ Regras que a interface assume e o banco garante:
 - Contadores e ranking vêm de função (`social_contagens`, `social_top_tracks`,
   `social_top_artistas`, `social_sugestoes`) — nenhum número é somado no cliente.
 - Conceder tag é só para `app_metadata.role = 'admin'` (`eh_admin()`).
+- `handle` é NOT NULL e sem valor padrão: quem cria o perfil manda o @ ou deixa o
+  trigger `perfil_handle_ausente` gerar (`handle_livre`, determinístico e único).
+  O erro `23502` nessa coluna é o que derrubava cadastro e sincronização.
 
 O app **não** precisa de chave administrativa: todas as chamadas usam o JWT do usuário.
