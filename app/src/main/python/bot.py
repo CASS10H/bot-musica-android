@@ -2966,6 +2966,18 @@ async def js_painel(nome: str):
     return _asset_painel("js", nome, "text/javascript; charset=utf-8")
 
 
+@app.get("/fonts/{nome}")
+async def fonte_painel(nome: str):
+    # Fontes empacotadas (ex.: Inter) — só nome simples dentro de PWA_DIR/fonts.
+    if not re.fullmatch(r"[a-z0-9._-]{1,60}\.(woff2|woff|ttf)", nome):
+        return Response(status_code=404)
+    caminho = PWA_DIR / "fonts" / nome
+    if not caminho.is_file():
+        return Response(status_code=404)
+    return FileResponse(caminho, media_type="font/woff2",
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/manifest.webmanifest")
 async def manifest_pwa():
     caminho = PWA_DIR / "manifest.webmanifest"

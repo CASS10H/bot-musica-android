@@ -643,7 +643,14 @@
   mesma linha e estados vazios em cartão horizontal; `4.2` **Downloads em seções planas
   com fio** (sem cartão); `4.3` **identidade** — `--acgrad` vira gradiente real (antes era
   chapado, `ac2 == ac`), tipografia com `text-wrap:balance`/números tabulares e mais
-  respiro entre os blocos.
+  respiro entre os blocos; `4.4` **fonte Inter empacotada**; `4.5` **Player em coluna
+  centrada** em telas largas.
+- **Fonte de identidade**: Inter variável em `assets/bot-musica/fonts/inter-variable.woff2`
+  (licença OFL em `fonts/LICENSE.txt`), aplicada por `@font-face` e `--f` no bloco `4.4`.
+  O painel é servido por HTTP, então o backend expõe `GET /fonts/{nome}` (só minúsculas);
+  ao adicionar outra fonte, registre a rota e o `@font-face`.
+- **Versão**: `version.json` na raiz é a fonte única (Gradle e PC leem o mesmo arquivo);
+  está em `1.0` / `code 1`.
 - No **celular**, os assets são copiados do APK para `filesDir/bot-musica` no
   `BotService.onCreate` (`copyAssets`). Editar o fonte **não** muda o app instalado:
   é preciso **recompilar o APK e reinstalar** (o serviço recopia os assets ao iniciar).

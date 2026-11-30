@@ -191,6 +191,27 @@ class CamadaFinalTests(unittest.TestCase):
     def test_respiro_entre_blocos(self):
         self.assertIn("#tab-fila .home-grid{margin-bottom:26px}", self.V4)
 
+    def test_fonte_inter_empacotada(self):
+        self.assertTrue((self.RAIZ / "fonts" / "inter-variable.woff2").is_file())
+        self.assertIn("@font-face{", self.V4)
+        self.assertIn('src:url("../fonts/inter-variable.woff2") format("woff2")', self.V4)
+        self.assertIn('--f:"VYBE Sans","Inter"', self.V4)
+
+    def test_rota_de_fontes_no_backend(self):
+        bot = (pathlib.Path(__file__).resolve().parents[1] / "bot.py").read_text(encoding="utf-8")
+        self.assertIn('@app.get("/fonts/{nome}")', bot)
+        self.assertIn("font/woff2", bot)
+
+    def test_player_em_coluna_larga(self):
+        self.assertIn("#vybe-fullplayer{left:50%;right:auto;transform:translateX(-50%);width:min(560px,100%)", self.V4)
+        self.assertIn("@media(min-width:900px)", self.V4)
+
+    def test_versao_resetada_para_1_0(self):
+        import json
+        v = json.loads((pathlib.Path(__file__).resolve().parents[5] / "version.json").read_text(encoding="utf-8"))
+        self.assertEqual(v["versao"], "1.0")
+        self.assertEqual(v["code"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

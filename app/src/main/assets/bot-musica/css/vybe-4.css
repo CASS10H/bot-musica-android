@@ -64,3 +64,25 @@ p,.gd{text-wrap:pretty}
 #tab-fila .home-top{margin-bottom:24px}
 #tab-fila .home-grid{margin-bottom:26px}
 #tab-fila .rail{gap:22px 16px}
+
+
+/* ===== 4.4 — Fonte de identidade: Inter empacotada (OFL em fonts/LICENSE.txt) ===== */
+@font-face{
+  font-family:"VYBE Sans";
+  src:url("../fonts/inter-variable.woff2") format("woff2");
+  font-weight:100 900;font-style:normal;font-display:swap;
+}
+:root{--f:"VYBE Sans","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+body{font-optical-sizing:auto;font-kerning:normal}
+#tab-fila .home-top h1,#tab-bib>.home-top h1,#tab-search .search-page h2,
+#tab-downloads .dl-head h1,.more-hero h2,h1{letter-spacing:-.045em;font-weight:800}
+
+
+/* ===== 4.5 — Player: em telas largas vira coluna centrada (tipo celular) ===== */
+@media(min-width:900px){
+  #vybe-fullplayer{left:50%;right:auto;transform:translateX(-50%);width:min(560px,100%);
+    border-left:1px solid var(--ln);border-right:1px solid var(--ln);
+    box-shadow:0 0 0 1px var(--ln),0 30px 90px rgba(0,0,0,.55)}
+  #vybe-fullplayer .vfp-top{margin-bottom:auto}
+  #vybe-fullplayer .vfp-bottom{margin-top:auto}
+}
