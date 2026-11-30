@@ -625,15 +625,18 @@
   conteúdo atrás do mini player/barra ou rótulo cortado no menu).
 
 ## Onde editar o design (cascata CSS) — importante
-- O painel carrega **10 folhas em camadas**, nesta ordem: `painel.css`, `vybe-3.css`,
-  `vybe-3-2.css` … `vybe-3-8.css`, `vybe-4.css`, `vybe-3-compat.css`.
-- A **última regra com a mesma especificidade vence**. Por isso, editar `painel.css`
-  (primeira camada) quase nunca muda a tela: as camadas `vybe-3*`/`vybe-4` sobrescrevem.
-  Sintoma clássico: "mexo no CSS e nada muda".
-- **Para mudar a aparência, escreva as regras no fim de `css/vybe-4.css`** (última camada
-  incondicional). Use um seletor com especificidade igual ou maior que a regra que está
-  sendo sobrescrita (ex.: `#tab-fila .home-tile`, não `.home-tile`); `!important` só se
-  não houver seletor melhor.
+- O design efetivo é o **editorial**, definido nos blocos `12.0`–`14.0` de `css/painel.css`
+  (Início em lista com o 1º atalho grande, abas em sublinhado, mixes em lista, player em
+  folha, configurações com fio). É esse design que `test_redesign_213` cobra.
+- As camadas de **grade `vybe-3.css`, `3-2` … `3-6` foram aposentadas** (sobrescreviam o
+  editorial com `!important`). Não volte a carregá-las — há teste que impede. Os arquivos
+  continuam no repositório apenas por histórico.
+- Ordem de carregamento hoje: `painel.css` → `vybe-3-7.css` (autenticação) →
+  `vybe-3-8.css` (movimento/foco) → `vybe-4.css` (ajustes finais) → `vybe-3-compat.css`
+  (rede de segurança para WebView antiga).
+- A **última regra com a mesma especificidade vence**. **Para mudar a aparência, escreva no
+  fim de `css/vybe-4.css`**; use seletor com especificidade igual ou maior (ex.:
+  `#tab-fila .home-tile`, não `.home-tile`); `!important` só se não houver seletor melhor.
 - `vybe-3-compat.css` fica por último de propósito: só age em WebView antiga
   (`@supports not (background: color-mix(...))`) e não interfere nos aparelhos atuais.
 - No **celular**, os assets são copiados do APK para `filesDir/bot-musica` no

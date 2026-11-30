@@ -84,7 +84,7 @@ function toast(msg, t='ok') {
   d.innerHTML = ic(t === 'ok' ? 'check' : 'x') + '<span>' + esc(msg) + '</span>';
   $('#toasts').appendChild(d); setTimeout(() => d.remove(), 3400);
 }
-const empty = (i, t, s) => `<div class="empty"><div class="o">${ic(i)}</div><b>${t}</b>${s}</div>`;
+const empty = (i, t, s) => `<div class="empty"><div class="o">${ic(i)}</div><b>${t}</b>${s ? `<span>${s}</span>` : ''}</div>`;
 const skel = n => '<div class="sk"><i class="a"></i><i class="b"></i></div>'.repeat(n);
 
 function mostrarLogin() {

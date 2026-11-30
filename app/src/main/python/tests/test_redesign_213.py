@@ -106,15 +106,25 @@ class CamadasV3Tests(unittest.TestCase):
 
     def test_painel_carrega_camadas_na_ordem(self):
         html = (self.RAIZ / "painel.html").read_text(encoding="utf-8")
-        posicoes = [html.index(f'css/{n}"') for n in ["painel.css", "vybe-3.css", "vybe-3-8.css"]]
+        ordem = ["painel.css", "vybe-3-8.css", "vybe-4.css", "vybe-3-compat.css"]
+        posicoes = [html.index(f'css/{n}"') for n in ordem]
         self.assertEqual(posicoes, sorted(posicoes))
+
+    def test_camadas_de_grade_aposentadas(self):
+        """O design editorial (painel.css 12.0–14.0) é o efetivo: as camadas de
+        grade vybe-3, 3-2…3-6 não podem voltar a ser carregadas (elas venciam o
+        editorial com !important)."""
+        html = (self.RAIZ / "painel.html").read_text(encoding="utf-8")
+        for nome in ["vybe-3.css", "vybe-3-2.css", "vybe-3-3.css",
+                     "vybe-3-4.css", "vybe-3-5.css", "vybe-3-6.css"]:
+            self.assertNotIn(f'css/{nome}"', html, nome)
 
     def test_camada_de_ajustes_carrega_depois_das_3x(self):
         """vybe-4.css é a última camada incondicional: precisa vencer as vybe-3*."""
         self.assertTrue((self.RAIZ / "css" / "vybe-4.css").is_file())
         html = (self.RAIZ / "painel.html").read_text(encoding="utf-8")
-        self.assertLess(html.index("vybe-3-8.css"), html.index("vybe-4.css"))
-        self.assertLess(html.index("vybe-4.css"), html.index("vybe-3-compat.css"))
+        self.assertLess(html.index('css/vybe-3-8.css"'), html.index('css/vybe-4.css"'))
+        self.assertLess(html.index('css/vybe-4.css"'), html.index('css/vybe-3-compat.css"'))
 
     def test_camadas_sao_so_css(self):
         for arquivo in sorted((self.RAIZ / "css").glob("vybe-3*.css")):

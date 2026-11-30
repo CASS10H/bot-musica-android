@@ -16,3 +16,19 @@
    propósito: ela só age em WebView antiga (sem color-mix), como rede de
    segurança, e não interfere no design em aparelhos atuais.
 */
+
+
+/* ===== 4.1 — melhorias do design editorial ===== */
+
+/* Início: capa, título e play na MESMA linha (o bloco 12.2 empurrava o play para a 2ª linha) */
+#tab-fila .home-tile{grid-template-columns:54px minmax(0,1fr) 40px}
+#tab-fila .home-tile:first-child{grid-template-columns:96px minmax(0,1fr) 46px}
+#tab-fila .home-tile .ht-play{justify-self:end}
+
+/* estados vazios dentro de prateleira: largura cheia e cartão horizontal (antes ficavam estreitos) */
+#tab-fila .rail.vazio .empty{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;
+  max-width:none;width:auto;text-align:left;padding:16px 18px;margin:0;
+  border:1px solid var(--ln);border-radius:16px;background:var(--s1);min-height:0}
+#tab-fila .rail.vazio .empty .o{float:none;margin:0;width:40px;height:40px;flex:0 0 auto}
+#tab-fila .rail.vazio .empty b{flex:1 1 auto;margin:0;font-size:14px}
+#tab-fila .rail.vazio .empty span{flex:1 1 100%;margin:0;max-width:none}
