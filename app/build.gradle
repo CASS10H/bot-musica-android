@@ -1,0 +1,99 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'com.chaquo.python'
+}
+
+android {
+    namespace 'br.com.botmusica.app'
+    compileSdk 35
+
+    // Chave fixa do projeto: garante atualização por cima em qualquer máquina de build.
+    def propsAssinatura = new Properties()
+    def arquivoAssinatura = rootProject.file('.chaves/keystore.properties')
+    if (arquivoAssinatura.exists()) {
+        arquivoAssinatura.withInputStream { propsAssinatura.load(it) }
+    }
+    signingConfigs {
+        if (arquivoAssinatura.exists()) {
+            vybeRelease {
+                storeFile rootProject.file(propsAssinatura['storeFile'])
+                storePassword propsAssinatura['storePassword']
+                keyAlias propsAssinatura['keyAlias']
+                keyPassword propsAssinatura['keyPassword']
+                // v1 ajuda instaladores antigos; v2/v3 cobrem Android 7+.
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
+    defaultConfig {
+        applicationId 'br.com.botmusica.app'
+        minSdk 25
+        targetSdk 35
+        // Fonte única: version.json na raiz (o publicador e o PC leem o mesmo arquivo).
+        def versaoApp = new groovy.json.JsonSlurper().parse(rootProject.file('version.json'))
+        versionCode versaoApp.code as int
+        versionName versaoApp.versao as String
+
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    buildTypes {
+        release {
+            // Sempre a mesma chave (.chaves/keystore.properties) para que uma versão
+            // nova instale por cima da anterior.
+            signingConfig arquivoAssinatura.exists()
+                ? signingConfigs.getByName('vybeRelease') : signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+
+    // Chave de depuração muda a cada máquina e o Android recusa a atualização por
+    // cima ("pacote inválido"). Melhor falhar do que publicar um APK assim.
+    tasks.matching { it.name in ['assembleRelease', 'bundleRelease'] }.configureEach {
+        doFirst {
+            if (!arquivoAssinatura.exists() && System.getenv('VYBE_ALLOW_DEBUG_SIGN') != '1') {
+                throw new GradleException(
+                    'Assinatura ausente: crie .chaves/keystore.properties e .chaves/vybe-release.jks ' +
+                    '(veja .chaves/LEIA-ME.txt). Para gerar um APK de teste, use VYBE_ALLOW_DEBUG_SIGN=1.')
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+base {
+    archivesName = "VYBE"
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        // Permite apontar o Python de build em máquinas onde o 3.11 não é o padrão.
+        def buildPy = System.getenv("VYBE_BUILD_PYTHON")
+        if (buildPy) buildPython buildPy
+        pip {
+            install "-r", "src/main/python/requirements.txt"
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.15.0'
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-session:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-dash:1.4.1'
+}

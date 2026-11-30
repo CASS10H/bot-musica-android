@@ -1,0 +1,9 @@
+# Dependencias do VYBE para PC.
+# O requirements.txt compartilhado com o Android tem a linha "vendor/protobuf3-to-dict",
+# que so resolve dentro do build do Chaquopy (app/vendor). Aqui vai o equivalente do PyPI.
+TikTokLive==6.6.5
+yt-dlp==2026.10.26
+fastapi
+uvicorn
+httpx
+pyee==11.1.0

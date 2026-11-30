@@ -1,0 +1,93 @@
+/* VYBE 3.4 — Biblioteca: organização visual e descoberta da coleção.
+   Camada aditiva: preserva IDs, atributos data-* e contratos do JS existente. */
+#tab-bib{--bib-gap:clamp(18px,3vw,28px);}
+#tab-bib>.home-top{position:relative;overflow:hidden;margin-bottom:18px;padding:24px 22px;min-height:148px;border:1px solid var(--v3-line);border-radius:22px;background:radial-gradient(ellipse at 88% 12%,color-mix(in srgb,var(--ac) 20%,transparent),transparent 48%),linear-gradient(135deg,var(--s2),var(--s1));}
+#tab-bib>.home-top:after{content:"♫";position:absolute;right:24px;bottom:-34px;font-size:150px;line-height:1;font-weight:900;color:color-mix(in srgb,var(--ac) 11%,transparent);pointer-events:none;transform:rotate(-12deg)}
+#tab-bib>.home-top .eyebrow{position:relative;z-index:1;color:var(--ac);font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}
+#tab-bib>.home-top h1{position:relative;z-index:1;margin-top:7px;font-size:clamp(28px,5vw,40px);font-weight:850;letter-spacing:-.055em;line-height:1.05}
+#tab-bib .library-seg{position:sticky;top:0;z-index:5;display:flex;gap:clamp(16px,4vw,28px);overflow-x:auto;scrollbar-width:none;padding:0 2px;background:var(--bg);border-bottom:1px solid var(--v3-line)}
+#tab-bib .library-seg::-webkit-scrollbar{display:none}
+#tab-bib .library-seg button{flex:0 0 auto;min-height:46px;padding:0 2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mu);font-size:12px;font-weight:760;white-space:nowrap}
+#tab-bib .library-seg button.on{color:var(--tx);border-bottom-color:var(--ac);background:none;box-shadow:none}
+#tab-bib .smart-chips{display:flex;gap:8px;overflow-x:auto;padding:13px 1px 5px;scrollbar-width:none}
+#tab-bib .smart-chips::-webkit-scrollbar{display:none}
+#tab-bib .smart-chips button{flex:0 0 auto;min-height:33px;padding:0 13px;border:1px solid var(--v3-line);border-radius:999px;background:var(--s1);color:var(--mu);font-size:11px;font-weight:700;white-space:nowrap}
+#tab-bib .smart-chips button.on{border-color:color-mix(in srgb,var(--ac) 55%,var(--v3-line));background:color-mix(in srgb,var(--ac) 13%,var(--s1));color:var(--tx)}
+#tab-bib #library-playlists-card{margin-top:var(--bib-gap)}
+#tab-bib #mixes-card{padding:17px;border:1px solid var(--v3-line);border-radius:19px;background:linear-gradient(145deg,color-mix(in srgb,var(--s2) 60%,var(--s1)),var(--s1));}
+#tab-bib #mixes-card>.rec-head{align-items:center;margin-bottom:5px}
+#tab-bib #mixes-card>.rec-head h2{font-size:16px;font-weight:820;letter-spacing:-.035em}
+#tab-bib #mixes-card>p{margin:0 0 14px;font-size:11.5px;line-height:1.5;color:var(--mu)}
+#tab-bib #automatic-mixes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#tab-bib .mix-card{display:grid;grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:5px 10px;min-width:0;margin:0;padding:10px;border:1px solid var(--v3-line);border-radius:13px;background:color-mix(in srgb,var(--s1) 88%,transparent);}
+#tab-bib .mix-card .mix-icon{grid-row:1/3;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--mx);}
+#tab-bib .mix-card .mix-icon .ic{width:19px;height:19px;color:white}
+#tab-bib .mix-card>div{width:auto!important;min-width:0;display:contents}
+#tab-bib .mix-card b{grid-column:2;font-size:11.5px;line-height:1.25;font-weight:780;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-bib .mix-card small{grid-column:2;margin:0;font-size:9.5px;line-height:1.3;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-bib .mix-card button{grid-column:1/3;justify-self:stretch;min-height:29px;margin:5px 0 0;padding:0 10px;border:1px solid var(--v3-line);border-radius:9px;background:transparent!important;color:var(--tx);font-size:10px;font-weight:760}
+#tab-bib .mix-card button:hover{border-color:var(--ac);color:var(--ac)}
+#tab-bib .playlist-heading{align-items:center;margin:var(--bib-gap) 0 12px;padding:0}
+#tab-bib .playlist-heading .gp{align-items:center;gap:9px}
+#tab-bib .playlist-heading h2{font-size:19px;font-weight:850;letter-spacing:-.04em}
+#tab-bib .playlist-heading .gd{margin-top:4px;font-size:11px;color:var(--mu)}
+#tab-bib .library-add{width:42px;height:42px;min-width:42px;border:0;border-radius:13px;background:var(--ac);color:var(--onac);font-size:24px;box-shadow:0 7px 20px color-mix(in srgb,var(--ac) 20%,transparent)}
+#tab-bib .playlist-create-tile{display:flex;align-items:center;gap:12px;min-height:66px;margin:0 0 12px;padding:10px 13px;border:1px dashed var(--v3-line);border-radius:14px;background:color-mix(in srgb,var(--s1) 72%,transparent);text-align:left}
+#tab-bib .playlist-create-tile .create-plus{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:color-mix(in srgb,var(--ac) 13%,var(--s1));color:var(--ac);font-size:23px}
+#tab-bib .playlist-create-tile b{display:block;font-size:12px;font-weight:800}
+#tab-bib .playlist-create-tile small{display:block;margin-top:3px;color:var(--mu);font-size:10px}
+#tab-bib .mixes-disclosure{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;margin:4px 0 10px;padding:0 2px;border:0;border-bottom:1px solid var(--v3-line);border-radius:0;background:none;color:var(--mu);font-size:11px;font-weight:750}
+#tab-bib #pl_list{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:10px!important}
+#tab-bib #pl_list .playlist-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 34px;align-items:center;gap:5px;min-width:0;padding:7px;border:1px solid var(--v3-line);border-radius:15px;background:var(--s1);transition:border-color .18s,background .18s,transform .18s}
+#tab-bib #pl_list .playlist-row.selected{border-color:color-mix(in srgb,var(--ac) 65%,var(--v3-line));background:color-mix(in srgb,var(--ac) 7%,var(--s1))}
+#tab-bib #pl_list .playlist-row-open{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:12px;min-width:0;min-height:56px;padding:0;background:none!important;text-align:left}
+#tab-bib #pl_list .playlist-cover{width:52px;height:52px;border-radius:11px;box-shadow:none}
+#tab-bib #pl_list .playlist-cover .ic{width:22px;height:22px}
+#tab-bib #pl_list .playlist-meta{display:grid;gap:4px;min-width:0}
+#tab-bib #pl_list .playlist-name{overflow:hidden;color:var(--tx);font-size:12px;font-weight:780;text-overflow:ellipsis;white-space:nowrap}
+#tab-bib #pl_list .playlist-meta small{color:var(--mu);font-size:10px}
+#tab-bib #pl_list .playlist-menu-toggle{width:32px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--mu);font-size:18px}
+#tab-bib #pl_list .playlist-menu-toggle:hover{background:var(--s2);color:var(--tx)}
+#tab-bib #pl_list .playlist-menu{position:absolute;z-index:8;right:7px;top:calc(100% - 2px);min-width:180px;padding:6px;border:1px solid var(--v3-line);border-radius:12px;background:var(--s2);box-shadow:0 12px 32px rgba(0,0,0,.28)}
+#tab-bib #pl_list .playlist-menu button{display:block;width:100%;min-height:37px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--tx);text-align:left;font-size:11px}
+#tab-bib #pl_list .playlist-menu button:hover{background:var(--s1)}
+#tab-bib #library-tracks-card{margin-top:20px}
+#tab-bib #library-tracks-title{font-size:19px;font-weight:830;letter-spacing:-.035em}
+#tab-bib #qlib{min-height:43px;border:1px solid var(--v3-line);border-radius:12px;background:var(--s1);font-size:12px}
+#tab-bib #bexp_lib{min-height:34px;border:1px solid var(--v3-line);border-radius:10px;background:var(--s1);font-size:11px}
+#tab-bib #lib .mc{border:0;border-bottom:1px solid var(--v3-line);border-radius:0;background:transparent;box-shadow:none}
+#tab-bib #lib .mc:hover{background:var(--s1)}
+#tab-bib .playlist-add-mode-head{padding:14px;border:1px solid var(--v3-line);border-radius:15px;background:var(--s1)}
+#tab-bib .playlist-add-mode-head h2{font-size:17px;font-weight:820}
+#tab-bib button:focus-visible,#tab-bib input:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+@media(min-width:560px){
+ #tab-bib #automatic-mixes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tab-bib #pl_list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #tab-bib #mixes-card{padding:20px}
+}
+@media(min-width:900px){
+ #tab-bib>.home-top{min-height:190px;padding:32px 34px;border-radius:26px}
+ #tab-bib>.home-top:after{right:7%;font-size:190px}
+ #tab-bib #automatic-mixes{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ #tab-bib .mix-card{padding:13px;grid-template-columns:44px minmax(0,1fr);gap:6px 12px}
+ #tab-bib .mix-card .mix-icon{width:44px;height:44px}
+ #tab-bib .mix-card b{font-size:12px}
+ #tab-bib .mix-card small{font-size:10px}
+ #tab-bib #pl_list{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ #tab-bib #pl_list .playlist-row{padding:9px}
+}
+@media(max-width:380px){
+ #tab-bib>.home-top{min-height:128px;padding:19px;border-radius:18px}
+ #tab-bib>.home-top h1{font-size:27px}
+ #tab-bib #mixes-card{padding:12px}
+ #tab-bib .mix-card{padding:8px;grid-template-columns:32px minmax(0,1fr);gap:5px 8px}
+ #tab-bib .mix-card .mix-icon{width:32px;height:32px}
+ #tab-bib .mix-card small{font-size:9px}
+ #tab-bib #pl_list .playlist-row-open{grid-template-columns:44px minmax(0,1fr);gap:9px}
+ #tab-bib #pl_list .playlist-cover{width:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){#tab-bib *{scroll-behavior:auto!important;transition:none!important}}
+html[data-claro="1"] #tab-bib>.home-top{background:radial-gradient(ellipse at 88% 12%,rgba(28,145,76,.10),transparent 48%),linear-gradient(135deg,#f3f8f4,#fff)}
+html[data-claro="1"] #tab-bib #mixes-card{background:linear-gradient(145deg,#f6faf7,#fff)}
+html[data-claro="1"] #tab-bib #pl_list .playlist-row{background:#fff}
+html[data-claro="1"] #tab-bib #pl_list .playlist-row.selected{background:#eff8f1}

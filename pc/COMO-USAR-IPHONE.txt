@@ -1,0 +1,47 @@
+VYBE NO IPHONE
+==============
+
+Nao existe VYBE nativo para iPhone: a Apple so permite gerar aplicativo iOS com
+Xcode no macOS, e instalar fora da App Store exige conta de desenvolvedor paga.
+O caminho que funciona e o VYBE rodar no PC e o iPhone usar a interface dele
+pelo Safari, com icone na tela de inicio (modo PWA).
+
+PASSO 1 - No PC (Windows), ligue o VYBE liberando a rede local
+  Abra o Prompt de Comando na pasta do VYBE e rode:
+
+      VYBE.exe --rede
+
+  (duplo clique abre so para o proprio PC; o --rede e o que deixa o iPhone
+  entrar)
+
+  A janela preta mostra duas linhas:
+      Painel: http://127.0.0.1:8000/
+      iPhone/tablet na mesma rede Wi-Fi: http://192.168.x.x:8000/
+
+  Anote o numero que aparece depois de http:// - e o endereco do seu PC.
+
+PASSO 2 - No iPhone
+  1. Conecte o iPhone no MESMO Wi-Fi do PC.
+  2. Abra o Safari e digite o endereco anotado, com http:// na frente.
+  3. O painel do VYBE aparece. Toque no botao Compartilhar (quadrado com seta).
+  4. Escolha "Adicionar a Tela de Inicio" e confirme em "Adicionar".
+  5. Pronto: o icone do VYBE fica na tela de inicio e abre em tela cheia,
+     sem as barras do Safari.
+
+O QUE FUNCIONA
+  - Biblioteca, busca, descobertas, playlists, importacao de playlist
+  - Player de audio (o som sai pelo iPhone)
+  - Configuracoes, conta e nome de exibicao
+
+O QUE NAO FUNCIONA NO IPHONE
+  - Chat da live do TikTok e convites: dependem da ponte nativa do Android
+  - Baixar musica para a memoria do iPhone (o download fica no PC)
+  - Tocar com a tela bloqueada por muito tempo: o iOS suspende o audio do
+    Safari em segundo plano. Para ouvir longe do PC, use o app Android.
+
+PROBLEMAS COMUNS
+  - Safari diz "nao e possivel abrir a pagina": o PC e o iPhone estao em redes
+    diferentes, ou o VYBE foi aberto sem --rede, ou o Firewall do Windows
+    bloqueou o Python/VYBE. Libere o programa na rede privada.
+  - Icone aparece sem a arte: remova da tela de inicio e adicione de novo.
+  - O PC precisa ficar ligado e com a janela do VYBE aberta enquanto o iPhone usa.

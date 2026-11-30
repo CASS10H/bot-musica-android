@@ -1,0 +1,28 @@
+build/
+.gradle/
+*.apk
+local.properties
+.idea/
+*.keystore
+*.jks
+
+# artefatos locais do Python
+dados.db
+__pycache__/
+.pytest_cache/
+app/src/main/python/downloads/
+app/src/main/python/tmp_downloads/
+
+# chave de assinatura (nunca versionar)
+.chaves/
+
+# binarios compilados do PC
+pc/build/
+pc/dist/
+*.exe
+
+# artefatos do Kotlin/Gradle local
+.kotlin/
+
+# pacotes-fonte recebidos (o conteudo ja esta extraido no repositorio)
+*.zip

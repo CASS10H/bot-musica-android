@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b0a">
+<meta name="description" content="VYBE — sua música, sua biblioteca e sua comunidade em um só lugar.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VYBE">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<title>VYBE</title>
+<link rel="stylesheet" href="css/painel.css">
+<link rel="stylesheet" href="css/vybe-3.css">
+<link rel="stylesheet" href="css/vybe-3-2.css">
+<link rel="stylesheet" href="css/vybe-3-3.css">
+<link rel="stylesheet" href="css/vybe-3-4.css">
+<link rel="stylesheet" href="css/vybe-3-5.css">
+<link rel="stylesheet" href="css/vybe-3-6.css">
+<link rel="stylesheet" href="css/vybe-3-7.css">
+<link rel="stylesheet" href="css/vybe-3-8.css">
+<link rel="stylesheet" href="css/vybe-3-compat.css">
+
+
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.6 20a6.4 6.4 0 0112.8 0"/><path d="M16.4 5.2a3.2 3.2 0 010 6.2"/><path d="M18 20h3.4a5.6 5.6 0 00-3.8-5.2"/></symbol>
+<symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5.2L4.8 18A2 2 0 006.6 21h10.8a2 2 0 001.8-3L14 8.2V3"/><path d="M7.4 15h9.2"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7l4 4 5-6 5 6 4-4-1.6 12H4.6z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 11.6V5a1 1 0 011-1h6.6L20 12.4 12.4 20 4 11.6z"/><circle cx="8.2" cy="8.2" r="1.4"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.3 10.7l7.4-3.8M8.3 13.3l7.4 3.8"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.4 4 5.6 4 9s-1.4 6.6-4 9c-2.6-2.4-4-5.6-4-9s1.4-6.6 4-9z"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 3s5 4.2 5 9a5 5 0 01-10 0c0-2 1-3.4 2-4.6.4 1.6 1.2 2.4 2 2.4 1 0 1.4-1 1-3.2z"/><path d="M12 21a5 5 0 005-5"/></symbol>
+<symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h3v16H7zM14 4h3v16h-3z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 4v16L8 12zM6 4v16"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 4v16l11-8zM18 4v16"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3.5l11 12H21M3 18h3.5l11-12H21M18 3l3 3-3 3M18 15l3 3-3 3"/></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 12V9a4 4 0 014-4h12M17 2l3 3-3 3M20 12v3a4 4 0 01-4 4H4M7 22l-3-3 3-3"/></symbol>
+<symbol id="i-repeat-one" viewBox="0 0 24 24"><path d="M4 12V9a4 4 0 014-4h12M17 2l3 3-3 3M20 12v3a4 4 0 01-4 4H4M7 22l-3-3 3-3M12 9.6l1-.6V15"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h9"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.5 7.2L4 20l1-4.5A8 8 0 1121 12z"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><path d="M4 4v16M9 4v16M14 6l5 14 M14 6l3-1"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+<symbol id="i-cfg" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-sys" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.8 7.2l8.2 5.8 8.2-5.8"/></symbol>
+<symbol id="i-ticket" viewBox="0 0 24 24"><path d="M4 7h16a1 1 0 011 1v2.6a2 2 0 000 2.8V16a1 1 0 01-1 1H4a1 1 0 01-1-1v-2.6a2 2 0 000-2.8V8a1 1 0 011-1z"/><path d="M14.5 8.4v7.2" stroke-dasharray="1.6 1.8"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+</defs></svg>
+<audio id="au"></audio>
+<div id="toasts" aria-live="polite"></div>
+<div id="conexao-aviso" class="conexao-aviso hide" role="status" aria-live="polite"></div>
+
+<!-- LOGIN -->
+<div id="login" class="auth hide">
+  <div class="card" data-authmode="entrar">
+    <div class="logo"><div class="mark"><i></i><i></i><i></i></div><div><h1>VYBE</h1><small id="l_hint">Entre com seu nome de usuário e senha.</small></div></div>
+    <div class="auth-modes" role="tablist" aria-label="Entrar ou criar conta">
+      <button type="button" class="auth-mode is-on" role="tab" data-authmode-btn="entrar" aria-selected="true">Entrar</button>
+      <button type="button" class="auth-mode" role="tab" data-authmode-btn="criar" aria-selected="false">Criar conta</button>
+    </div>
+    <label for="l_nome">Nome de usuário</label>
+    <div class="ip"><svg class="ic"><use href="#i-user"/></svg><input id="l_nome" type="text" autocapitalize="none" autocomplete="username" maxlength="20"></div>
+    <label for="l_email">E-mail</label>
+    <div class="ip"><svg class="ic"><use href="#i-mail"/></svg><input id="l_email" type="email" inputmode="email" autocapitalize="none" autocomplete="email"></div>
+    <label for="l_senha">Senha</label>
+    <div class="ip"><svg class="ic"><use href="#i-lock"/></svg><input id="l_senha" type="password" autocomplete="current-password"></div>
+    <div id="convite_wrap"><label for="l_conv">Código de convite</label><div class="ip"><svg class="ic"><use href="#i-ticket"/></svg><input id="l_conv" type="text" autocapitalize="characters" value="" autocomplete="off" placeholder="ABCD-EFGH" maxlength="20"></div><small class="gd">Cada código vale um único cadastro. Peça o seu a quem te convidou.</small></div>
+    <p id="l_err" class="err" role="alert"></p>
+    <div class="row auth-actions"><button class="p g" id="bentrar">Entrar</button><button class="p g" id="bcriar">Criar conta</button></div>
+    <button type="button" class="link-btn" id="rec_abrir" style="margin-top:14px">Esqueci minha senha</button>
+  </div>
+</div>
+
+<!-- RECUPERAÇÃO DE SENHA -->
+<div id="recuperar" class="auth hide">
+  <div class="card">
+    <div class="logo"><div class="mark"><i></i><i></i><i></i></div><div><h1>VYBE</h1><small>Recuperar o acesso à sua conta.</small></div></div>
+    <div id="rec_passo1">
+      <label for="rec_email">E-mail da conta</label>
+      <div class="ip"><svg class="ic"><use href="#i-mail"/></svg><input id="rec_email" type="email" inputmode="email" autocapitalize="none" autocomplete="email"></div>
+      <p class="gd">Enviamos um link para você criar uma nova senha. Se este e-mail não tiver conta, nada é enviado — o app não revela quais e-mails estão cadastrados.</p>
+      <p id="rec_err" class="err" role="alert"></p>
+      <div class="row" style="margin-top:18px"><button class="p g" id="rec_enviar">Enviar link</button><button class="g" id="rec_fechar">Voltar</button></div>
+    </div>
+    <div id="rec_passo2" class="hide">
+      <p class="gd">Abra o e-mail do VYBE e toque no botão: a página do VYBE abre para você criar a senha nova. Se ela não abrir, toque e segure o botão, copie o endereço do link e cole aqui.</p>
+      <label for="rec_link">Link ou código</label>
+      <div class="ip"><svg class="ic"><use href="#i-ticket"/></svg><input id="rec_link" type="text" autocapitalize="none" autocomplete="one-time-code" placeholder="https://… ou 123456"></div>
+      <label for="rec_senha">Nova senha</label>
+      <div class="ip"><svg class="ic"><use href="#i-lock"/></svg><input id="rec_senha" type="password" autocomplete="new-password"></div>
+      <label for="rec_senha2">Repita a nova senha</label>
+      <div class="ip"><svg class="ic"><use href="#i-lock"/></svg><input id="rec_senha2" type="password" autocomplete="new-password"></div>
+      <p id="rec_err2" class="err" role="alert"></p>
+      <div class="row" style="margin-top:18px"><button class="p g" id="rec_redefinir">Redefinir senha</button><button class="g" id="rec_voltar">Voltar</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- DIAGNÓSTICO -->
+<div id="diag" class="auth hide">
+  <div class="card">
+    <div class="logo"><div class="mark"><i></i><i></i><i></i></div><div><h1>Diagnóstico</h1><small>Estado do app e do servidor local.</small></div></div>
+    <pre id="diag_pre" class="diag-pre">Carregando…</pre>
+    <div class="row" style="margin-top:18px"><button class="p g" id="diag_exp">Exportar</button><button class="g" id="diag_atualizar">Atualizar</button></div>
+    <button type="button" class="link-btn" id="diag_fechar" style="margin-top:14px">Fechar</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hide">
+<header class="top">
+  <div class="mark"><i></i><i></i><i></i></div>
+  <h2 class="g" id="nome"></h2>
+  <span id="con"></span>
+</header>
+<div class="wrap">
+ <aside class="side">
+
+ </aside>
+
+ <main>
+  <div id="vybe-mini-player" class="vybe-mini-player" role="button" tabindex="0" aria-label="Abrir player completo">
+    <div class="vmp-cover" id="vmp-cover"></div><div class="vmp-info"><b id="vmp-title">Nada tocando</b><small id="vmp-artist">Escolha uma música</small></div>
+    <button id="vmp-play" class="vmp-control" aria-label="Play ou pausar"><svg class="ic f"><use href="#i-play"/></svg></button>
+    <button id="vmp-queue" class="vmp-control" aria-label="Abrir a fila"><svg class="ic"><use href="#i-list"/></svg></button>
+  </div>
+  <div id="vybe-fullplayer" class="vybe-fullplayer hide" aria-modal="true" role="dialog">
+    <div class="vfp-bg on" id="vfp-bg-a" aria-hidden="true"></div>
+    <div class="vfp-bg" id="vfp-bg-b" aria-hidden="true"></div>
+    <div class="vfp-top"><button id="vfp-close" aria-label="Minimizar player"><svg class="ic"><use href="#i-x"/></svg></button><span><i></i> TOCANDO AGORA</span><button id="vfp-more" aria-label="Mais opções">⋮</button></div>
+    <div class="vfp-stage"><div class="vfp-art" id="vfp-cover"></div></div>
+    <div class="vfp-meta"><div class="vfp-track-info"><div class="vfp-text"><b id="vfp-title">Nada tocando</b><small id="vfp-artist">Escolha uma música</small></div><button id="vfp-fav" aria-label="Favoritar" title="Adicionar às favoritas">♡</button></div></div>
+    <div class="vfp-progress"><span id="vfp-current">0:00</span><div class="vfp-track" id="vfp-seek" role="slider" tabindex="0" aria-label="Posição da música" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="vfp-bar"></i></div><span id="vfp-duration">--:--</span></div>
+    <div class="vfp-controls"><button id="vfp-prev" aria-label="Anterior"><svg class="ic f"><use href="#i-prev"/></svg></button><button id="vfp-play" class="main-play" aria-label="Play ou pausar"><svg class="ic f"><use href="#i-play"/></svg></button><button id="vfp-next" aria-label="Próxima"><svg class="ic f"><use href="#i-skip"/></svg></button></div>
+    <div class="vfp-bottom"><button id="vfp-download" aria-label="Baixar música"><svg class="ic"><use href="#i-download"/></svg><span>Baixar</span></button><button id="vfp-queue" aria-label="Abrir fila"><svg class="ic"><use href="#i-list"/></svg><span>Fila de reprodução</span></button></div>
+  </div>
+  <div id="ftray" class="tray hide" role="dialog" aria-modal="true" aria-labelledby="ftray-title">
+    <div class="tray-back" id="ftray-back"></div>
+    <section class="tray-sheet">
+      <div class="tray-grip" aria-hidden="true"></div>
+      <header class="tray-head">
+        <div><b id="ftray-title">Fila</b><small id="ftray-sub">Nada na fila</small></div>
+        <div class="tray-acts">
+          <button type="button" id="blimpar" aria-label="Limpar a fila">Limpar</button>
+          <button type="button" id="ftray-shuffle" aria-label="Embaralhar a fila">Embaralhar</button>
+          <button type="button" class="tray-icon" id="ftray-close" aria-label="Fechar a fila">✕</button>
+        </div>
+      </header>
+      <div id="ftray-falhas" class="tray-falhas hide">
+        <span id="ftray-falhas-txt"></span>
+        <div class="tray-falhas-acts">
+          <button type="button" id="ftray-retentar">Tentar de novo</button>
+          <button type="button" id="ftray-descartar">Descartar</button>
+        </div>
+      </div>
+      <div class="tray-list" id="ftray-list"></div>
+    </section>
+  </div>
+
+  <div id="psheet" class="tray hide" role="dialog" aria-modal="true" aria-labelledby="psheet-title">
+    <div class="tray-back" id="psheet-back"></div>
+    <section class="tray-sheet">
+      <div class="tray-grip" aria-hidden="true"></div>
+      <header class="tray-head">
+        <div><b id="psheet-title">Ajustes do player</b><small id="psheet-sub">Soneca, velocidade e equalizador</small></div>
+        <div class="tray-acts"><button type="button" class="tray-icon" id="psheet-close" aria-label="Fechar ajustes do player">✕</button></div>
+      </header>
+      <div class="psheet-body">
+        <div class="psheet-sec">
+          <b>Soneca</b>
+          <div class="chips" id="ps-soneca">
+            <button type="button" data-soneca="15">15 min</button>
+            <button type="button" data-soneca="30">30 min</button>
+            <button type="button" data-soneca="45">45 min</button>
+            <button type="button" data-soneca="60">60 min</button>
+            <button type="button" data-soneca="-1">Fim da faixa</button>
+            <button type="button" data-soneca="0">Desligar</button>
+          </div>
+          <small class="psheet-hint" id="ps-soneca-info">Desligada</small>
+        </div>
+        <div class="psheet-sec">
+          <b>Velocidade</b>
+          <div class="chips" id="ps-vel">
+            <button type="button" data-vel="0.75">0,75×</button>
+            <button type="button" data-vel="1">1×</button>
+            <button type="button" data-vel="1.25">1,25×</button>
+            <button type="button" data-vel="1.5">1,5×</button>
+            <button type="button" data-vel="2">2×</button>
+          </div>
+          <small class="psheet-hint">Vale para todas as músicas deste aparelho.</small>
+        </div>
+        <div class="psheet-sec hide" id="ps-eq-sec">
+          <b>Equalizador</b>
+          <div class="chips" id="ps-eq"></div>
+          <small class="psheet-hint">Ajuste do aparelho, não do áudio da música.</small>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="cat-sheet" class="cat-sheet hide" role="dialog" aria-modal="true" aria-labelledby="cat-title">
+    <div class="cat-head"><button type="button" id="cat-close" aria-label="Fechar">✕</button><span id="cat-kicker">CATÁLOGO</span><span style="width:40px"></span></div>
+    <div class="cat-body">
+      <div class="cat-hero">
+        <div class="cat-hero-cv" id="cat-cv"></div>
+        <div class="cat-hero-txt"><b id="cat-title">—</b><small id="cat-sub"></small><small id="cat-info"></small></div>
+      </div>
+      <div class="row" style="gap:8px;margin:0 0 16px">
+        <button type="button" class="p" id="cat-play" style="flex:1">Tocar tudo</button>
+        <button type="button" class="secondary" id="cat-addall" style="flex:1">Adicionar à fila</button>
+      </div>
+      <div id="cat-tracks" class="lst"></div>
+    </div>
+  </div>
+
+
+  <div id="tab-fila" class="panel">
+  <section class="home-top">
+    <span class="eyebrow">VYBE</span>
+    <h1 id="home-greet">Boa noite</h1>
+    <p class="home-sub">O que você quer ouvir hoje?</p>
+  </section>
+  <div class="home-grid" id="home-shortcuts"></div>
+
+  <section class="shelf">
+    <div class="rec-head"><h2>Feito para você</h2><button type="button" id="rec-refresh" class="link-btn" aria-label="Atualizar recomendações">Atualizar</button></div>
+    <div id="recommendations" class="rail"><div class="empty"><b>Carregando…</b></div></div>
+  </section>
+
+  <section class="shelf">
+    <div class="rec-head"><h2>Descobertas</h2><button type="button" id="desc-refresh" class="link-btn" aria-label="Procurar outras descobertas">Outras</button></div>
+    <div id="descobertas" class="rail"><div class="empty"><b>Procurando fora da sua biblioteca…</b></div></div>
+  </section>
+
+  <section class="shelf">
+    <div class="rec-head"><h2>Tocadas recentemente</h2><button type="button" class="link-btn" data-tab="bib">Mostrar tudo</button></div>
+    <div id="shelf-recentes" class="rail"></div>
+  </section>
+
+  <section class="shelf">
+    <div class="rec-head"><h2>Suas playlists</h2><button type="button" class="link-btn" data-tab="bib">Mostrar tudo</button></div>
+    <div id="shelf-playlists" class="rail"></div>
+  </section>
+
+  <div class="card hide" id="liberar">
+    <button class="p" id="bliberar" style="width:100%"><svg class="ic"><use href="#i-vol"/></svg>Toque aqui para ativar o áudio neste aparelho</button>
+  </div>
+
+  <!-- Cartão legado mantido só como fonte de dados para o player nativo -->
+  <div class="card hide player idle" id="player">
+    <div class="plbg" id="plbg"></div>
+    <div class="plin">
+      <div id="pcv"></div>
+      <div style="display:grid;gap:14px;min-width:0">
+        <div>
+          <div class="pst"><span class="eq"><i></i><i></i><i></i></span><span id="pstx">Nada tocando</span></div>
+          <div id="atual"><b>Nada tocando</b><span class="mut">Adicione músicas pela busca ou biblioteca.</span></div>
+        </div>
+        <div class="prog"><span id="tcur">0:00</span><div class="bar"><i id="pbar"></i></div><span id="tdur">--:--</span></div>
+        <div class="ctl">
+          <button class="p" id="bpause" aria-label="Pausar ou continuar"></button>
+          <button id="bskip" aria-label="Pular"><svg class="ic f"><use href="#i-skip"/></svg></button>
+          <button class="ib dlp" id="bdl" data-dl="" disabled aria-label="Baixar música atual" title="Baixar música atual"><svg class="ic"><use href="#i-download"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <div id="tab-search" class="panel hide">
+    <section class="card search-page">
+      <h2 id="search-title" style="margin-bottom:12px">Buscar músicas</h2>
+      <div class="row search-row">
+        <input id="q" type="text" class="g" aria-labelledby="search-title" placeholder="Música, artista ou link do YouTube">
+        <button class="p" id="bq"><svg class="ic"><use href="#i-search"/></svg><span>Buscar</span></button>
+      </div>
+      <div class="search-filters" role="group" aria-label="Tipo de busca">
+        <button type="button" class="search-filter on" data-search-filter="all">Tudo</button>
+        <button type="button" class="search-filter" data-search-filter="songs">Músicas</button>
+        <button type="button" class="search-filter" data-search-filter="artists">Artistas</button>
+        <button type="button" class="search-filter" data-search-filter="playlists">Playlists</button>
+        <button type="button" class="search-filter" data-search-filter="albums">Álbuns</button>
+        <button type="button" class="search-filter" data-search-filter="genres">Gêneros</button>
+      </div>
+      <div id="search-filter-note" class="gd hide" role="status"></div>
+      <div id="search-hint" class="search-hint">
+        <div class="sh-item"><svg class="ic"><use href="#i-search"/></svg><div><b>Nome ou trecho</b><small>Digite parte do título ou do artista e toque em Buscar.</small></div></div>
+        <div class="sh-item"><svg class="ic"><use href="#i-download"/></svg><div><b>Link do YouTube</b><small>Cole o endereço do vídeo para baixar o áudio direto.</small></div></div>
+        <div class="sh-item"><svg class="ic"><use href="#i-disc"/></svg><div><b>Por estilo</b><small>Escolha “Gêneros” nos filtros para navegar por categoria.</small></div></div>
+      </div>
+      <div id="res"></div>
+    </section>
+  </div>
+
+
+  <div id="tab-mais" class="panel hide">
+    <section class="card more-page">
+      <div class="more-hero"><span class="more-kicker">VYBE · CENTRAL</span><h2>Seu espaço, do seu jeito.</h2><p class="gd">Acesse recursos da live, organize seu app e personalize sua experiência.</p><div class="more-tags"><span>Áudio</span><span>Biblioteca</span><span data-live="1">Live</span></div></div>
+      <div class="more-grid">
+        <button data-tab="imp" class="more-item"><svg class="ic"><use href="#i-up"/></svg><span><b>Importar músicas</b><small>Adicionar arquivos e listas</small></span><svg class="ic chevron"><use href="#i-chevron"/></svg></button>
+        <button data-tab="chat" data-live="1" class="more-item"><svg class="ic"><use href="#i-chat"/></svg><span><b>Chat da live</b><small>Mensagens e eventos</small></span><svg class="ic chevron"><use href="#i-chevron"/></svg></button>
+        <button data-tab="ov" data-live="1" class="more-item"><svg class="ic"><use href="#i-disc"/></svg><span><b>Overlays</b><small>Personalizar visual da transmissão</small></span><svg class="ic chevron"><use href="#i-chevron"/></svg></button>
+        <button type="button" data-tab="arq" class="more-item"><svg class="ic"><use href="#i-download"/></svg><span><b>Arquivos e backup</b><small>Espaço, downloads e cópias da coleção</small></span><svg class="ic chevron"><use href="#i-chevron"/></svg></button>
+        <button data-tab="cfg" class="more-item"><svg class="ic"><use href="#i-cfg"/></svg><span><b>Configurações</b><small>Conta, reprodução e preferências</small></span><svg class="ic chevron"><use href="#i-chevron"/></svg></button>
+        <button data-tab="sis" class="more-item"><svg class="ic"><use href="#i-sys"/></svg><span><b>Sistema</b><small>Atualizações, aparelhos e informações legais</small></span><svg class="ic chevron"><use href="#i-chevron"/></svg></button>
+        <button type="button" id="bsair" class="more-item"><svg class="ic"><use href="#i-out"/></svg><span><b>Sair da conta</b><small>Encerrar a sessão neste aparelho</small></span><svg class="ic chevron"><use href="#i-chevron"/></svg></button>
+      </div>
+    </section>
+  </div>
+
+  <div id="tab-chat" class="panel hide">
+    <iframe id="fchat" class="fr" title="Chat da live"></iframe>
+  </div>
+
+  <div id="tab-bib" class="panel hide">
+    <section class="home-top"><span class="eyebrow">Sua coleção</span><h1>Sua biblioteca</h1></section>
+    <div class="seg library-seg">
+        <button data-library-view="playlists" class="on">Playlists</button>
+        <button data-f="favoritas">Favoritas</button>
+        <button data-f="historico">Recentes</button>
+    </div>
+    <div class="smart-chips" id="smart-chips">
+      <button type="button" data-f="mais_tocadas">Mais tocadas</button>
+      <button type="button" data-f="esquecidas">Esquecidas</button>
+      <button type="button" data-f="nunca_tocadas">Nunca tocadas</button>
+      <button type="button" data-f="baixadas">Baixadas</button>
+    </div>
+    <div id="library-tracks-card" style="display:none">
+      <div class="playlist-add-mode-head hide" id="playlist-add-mode-head">
+        <div><span class="downloads-kicker">ADICIONAR À PLAYLIST</span><h2 id="playlist-add-mode-title">Escolha músicas</h2><p class="gd">Toque no botão + ao lado de cada faixa para adicioná-la.</p></div>
+        <div class="pl-add-head-actions">
+          <button type="button" class="playlist-close" id="pl_add_web">Buscar na internet</button>
+          <button type="button" class="playlist-close" data-pladd-back>Voltar</button>
+        </div>
+      </div>
+      <h2 id="library-tracks-title" style="margin-bottom:10px">Músicas da coleção</h2>
+      <input id="qlib" type="text" aria-labelledby="library-tracks-title" placeholder="Filtrar por nome" style="margin-bottom:12px">
+      <div class="row" style="margin-bottom:12px"><button id="bexp_lib" type="button"><svg class="ic"><use href="#i-download"/></svg>Exportar esta lista (CSV)</button></div>
+      <div id="lib"></div>
+    </div>
+    <div id="library-playlists-card">
+      <div id="mixes-card"><div class="rec-head"><h2>Mixes automáticos</h2><span class="playlist-count-label">SEU ESTILO</span></div><p class="gd">Crie playlists com as músicas que você já tem na biblioteca, separadas por estilo.</p><div id="automatic-mixes">
+<div class="mix-card"><span class="mix-icon" style="--mx:linear-gradient(135deg,#e8467c,#8b2fc9)"><svg class="ic"><use href="#i-disc"/></svg></span><div style="flex:1;min-width:0"><b>Mix Anime</b><small>Trilhas, openings e anime</small></div><button data-mix="anime" type="button">Criar</button></div>
+<div class="mix-card"><span class="mix-icon" style="--mx:linear-gradient(135deg,#f0873a,#b3271f)"><svg class="ic"><use href="#i-disc"/></svg></span><div style="flex:1;min-width:0"><b>Mix Rock</b><small>Rock e guitarras</small></div><button data-mix="rock" type="button">Criar</button></div>
+<div class="mix-card"><span class="mix-icon" style="--mx:linear-gradient(135deg,#4b5563,#111827)"><svg class="ic"><use href="#i-disc"/></svg></span><div style="flex:1;min-width:0"><b>Mix Rap</b><small>Rap, hip-hop e trap</small></div><button data-mix="rap" type="button">Criar</button></div>
+<div class="mix-card"><span class="mix-icon" style="--mx:linear-gradient(135deg,#f9ce34,#ee2a7b)"><svg class="ic"><use href="#i-disc"/></svg></span><div style="flex:1;min-width:0"><b>Mix Pop</b><small>Pop e hits</small></div><button data-mix="pop" type="button">Criar</button></div>
+<div class="mix-card"><span class="mix-icon" style="--mx:linear-gradient(135deg,#3b82f6,#1e3a8a)"><svg class="ic"><use href="#i-disc"/></svg></span><div style="flex:1;min-width:0"><b>Mix Relax</b><small>Lo-fi, chill e acústico</small></div><button data-mix="relax" type="button">Criar</button></div>
+<div class="mix-card"><span class="mix-icon" style="--mx:linear-gradient(135deg,#22d3ee,#7c3aed)"><svg class="ic"><use href="#i-disc"/></svg></span><div style="flex:1;min-width:0"><b>Mix Gaming</b><small>Games, OST e eletrônica</small></div><button data-mix="gaming" type="button">Criar</button></div>
+</div></div>
+<input id="playlist-cover-picker" type="file" accept="image/*" aria-label="Escolher capa da playlist" hidden>
+<div class="playlist-heading"><div><div class="gp"><svg class="ic"><use href="#i-list"/></svg><h2>Suas playlists</h2></div><p class="gd">Sua coleção, organizada do seu jeito.</p></div><button class="library-add" type="button" data-plcreate-open aria-label="Criar playlist">+</button></div>
+      <button class="playlist-create-tile" type="button" data-plcreate-open><span class="create-plus">+</span><span><b>Criar playlist</b><small>Comece sua coleção</small></span></button>
+      <button class="mixes-disclosure" type="button" data-mixes-toggle aria-expanded="false">✦ Mixes automáticos <span>Mostrar</span></button>
+      <div id="pl-create-form" class="row hide"><input id="pl_name" type="text" maxlength="80" aria-label="Nome da nova playlist" placeholder="Nome da playlist"><button class="p" id="bpl_create">Criar</button></div>
+      <div id="pl_list" class="lst" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div id="tab-social" class="panel hide">
+    <header class="soc-head">
+      <div class="soc-head-txt">
+        <span class="soc-kicker">VYBE · COMUNIDADE</span>
+        <h1>Social</h1>
+      </div>
+      <button type="button" class="soc-me" id="social-eu-abrir" aria-label="Abrir meu perfil">
+        <span class="soc-me-av" id="social-eu-avatar"></span>
+        <span class="soc-me-txt"><b id="social-eu-nome">Meu perfil</b><small id="social-eu-handle">@—</small></span>
+        <svg class="ic soc-me-seta"><use href="#i-chevron"/></svg>
+      </button>
+    </header>
+
+    <nav class="soc-nav" role="tablist" aria-label="Seções do Social">
+      <button type="button" class="soc-nav-btn is-on" role="tab" data-social="feed" aria-selected="true"><svg class="ic"><use href="#i-disc"/></svg><span>Feed</span></button>
+      <button type="button" class="soc-nav-btn" role="tab" data-social="pessoas" aria-selected="false"><svg class="ic"><use href="#i-users"/></svg><span>Pessoas</span></button>
+      <button type="button" class="soc-nav-btn" role="tab" data-social="alta" aria-selected="false"><svg class="ic"><use href="#i-fire"/></svg><span>Em alta</span></button>
+      <button type="button" class="soc-nav-btn" role="tab" data-social="minhas" aria-selected="false"><svg class="ic"><use href="#i-lib"/></svg><span>Playlists</span></button>
+    </nav>
+
+    <section id="social-feed" class="soc-sec">
+      <div class="soc-compose" id="social-compose">
+        <div class="soc-compose-now">
+          <span class="soc-compose-capa" id="social-compose-capa"><svg class="ic"><use href="#i-disc"/></svg></span>
+          <span class="soc-compose-mus">
+            <small id="social-compose-rotulo">AGORA</small>
+            <b id="social-compose-titulo">Nada tocando</b>
+            <span id="social-compose-artista">Coloque uma música para compartilhar</span>
+          </span>
+        </div>
+        <div class="soc-compose-acoes">
+          <input id="social-compose-texto" type="text" maxlength="140" placeholder="Diga algo (opcional)" autocomplete="off" aria-label="Comentário da publicação">
+          <button type="button" class="soc-pub" id="social-compose-enviar" disabled><svg class="ic"><use href="#i-share"/></svg><span>Publicar</span></button>
+        </div>
+        <p class="soc-compose-dica" id="social-compose-dica">A música que está tocando vira uma publicação para quem você segue.</p>
+      </div>
+      <div class="soc-feed-tabs" role="tablist" aria-label="Origem do feed">
+        <button type="button" class="soc-feed-tab is-on" role="tab" data-feed="seguindo" aria-selected="true">Seguindo</button>
+        <button type="button" class="soc-feed-tab" role="tab" data-feed="voce" aria-selected="false">Suas publicações</button>
+      </div>
+      <div id="social-feed-lista" class="soc-lista soc-feed"></div>
+      <button type="button" class="soc-mais hide" id="social-feed-mais">Carregar mais</button>
+    </section>
+
+    <section id="social-pessoas" class="soc-sec hide">
+      <div class="soc-busca">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input id="social-busca" type="search" placeholder="Buscar por @ ou nome" autocomplete="off" maxlength="40" aria-label="Buscar pessoas">
+      </div>
+      <p class="soc-dica" id="social-busca-dica">Sugestões com base em quem você segue e no que vocês publicaram.</p>
+      <div id="social-pessoas-lista" class="soc-lista soc-pessoas"></div>
+    </section>
+
+    <section id="social-alta" class="soc-sec hide">
+      <div class="soc-sec-head">
+        <h2 class="soc-titulo">Músicas da comunidade</h2>
+      </div>
+      <p class="soc-dica" id="social-alta-dica"></p>
+      <div id="social-alta-lista" class="soc-lista soc-ranking"></div>
+      <div class="soc-sec-head">
+        <h2 class="soc-titulo">Artistas</h2>
+      </div>
+      <div id="social-alta-artistas" class="soc-lista soc-ranking"></div>
+    </section>
+
+    <section id="social-minhas" class="soc-sec hide">
+      <p class="soc-dica">Publicar uma playlist mostra o nome, a capa e as músicas no seu perfil. Você pode voltar a deixá-la privada quando quiser.</p>
+      <div id="social-minhas-lista" class="soc-lista soc-mplaylists"></div>
+    </section>
+  </div>
+
+  <div id="tab-perfil" class="panel hide">
+    <div class="pl-top">
+      <button type="button" class="pl-back" data-tab="social" aria-label="Voltar para o Social"><svg class="ic"><use href="#i-arrow-left"/></svg></button>
+      <span class="soc-kicker" id="perfil-voltar-rotulo">PERFIL</span>
+    </div>
+    <p class="soc-dica hide" id="perfil-carregando">Carregando…</p>
+    <section class="soc-hero">
+      <div class="soc-hero-bg" aria-hidden="true"></div>
+      <div class="soc-hero-topo">
+        <span id="perfil-av" class="soc-av-slot"></span>
+        <div class="soc-hero-id">
+          <h1 id="perfil-nome">Perfil</h1>
+          <p class="soc-hero-handle" id="perfil-handle">@—</p>
+          <div class="soc-tags" id="perfil-tags"></div>
+        </div>
+      </div>
+      <p class="soc-bio hide" id="perfil-bio"></p>
+      <div class="soc-stats" id="perfil-nums"></div>
+      <div class="soc-hero-acoes" id="perfil-acoes"></div>
+    </section>
+    <nav class="perfil-tabs" role="tablist" aria-label="Seções do perfil">
+      <button type="button" class="perfil-tab is-on" role="tab" data-perfil-sec="posts" aria-selected="true">Publicações<span class="perfil-tab-num" id="perfil-conta-posts"></span></button>
+      <button type="button" class="perfil-tab" role="tab" data-perfil-sec="playlists" aria-selected="false">Playlists<span class="perfil-tab-num" id="perfil-conta-pls"></span></button>
+      <button type="button" class="perfil-tab hide" role="tab" data-perfil-sec="atividade" aria-selected="false">Atividade<span class="perfil-tab-num" id="perfil-atividade-nota"></span></button>
+    </nav>
+    <section class="soc-sec" data-perfil-secao="posts">
+      <div id="perfil-lista" class="soc-lista soc-feed"></div>
+    </section>
+    <section class="soc-sec hide" id="perfil-sec-playlists" data-perfil-secao="playlists">
+      <div id="perfil-playlists" class="soc-lista soc-pls"></div>
+    </section>
+    <section class="soc-sec hide" id="perfil-sec-atividade" data-perfil-secao="atividade">
+      <div id="perfil-atividade" class="soc-atividade"></div>
+    </section>
+  </div>
+
+  <div id="tab-perfiledit" class="panel hide">
+    <div class="pl-top">
+      <button type="button" class="pl-back" id="pe-voltar" aria-label="Voltar para o perfil"><svg class="ic"><use href="#i-arrow-left"/></svg></button>
+      <span class="soc-kicker">EDITAR PERFIL</span>
+    </div>
+
+    <section class="pe-hero">
+      <span class="soc-av-slot" id="pe-av"></span>
+      <div class="pe-hero-id">
+        <b id="pe-nome">Seu perfil</b>
+        <small id="pe-handle">@—</small>
+        <div class="soc-tags" id="social-eu-tags"></div>
+        <p class="pe-nums" id="social-eu-numeros"></p>
+      </div>
+    </section>
+
+    <section class="pe-grupo" id="pe-foto-grupo">
+      <div class="pe-grupo-head">
+        <svg class="ic"><use href="#i-edit"/></svg>
+        <div><h2>Foto e fundo</h2><p>Sua foto e o fundo do perfil. Aparecem para quem vê seu perfil.</p></div>
+      </div>
+      <div class="pe-foto">
+        <span class="pe-foto-preview" id="social-eu-foto-preview"></span>
+        <div class="pe-foto-acoes">
+          <label class="soc-btn soc-btn-primario" for="social-eu-foto">
+            <svg class="ic"><use href="#i-up"/></svg>Escolher foto
+          </label>
+          <input type="file" id="social-eu-foto" accept="image/png,image/jpeg,image/webp" class="pe-arquivo">
+          <button type="button" class="soc-btn" id="social-eu-foto-remover">Usar iniciais</button>
+        </div>
+      </div>
+      <p class="pe-dica" id="social-eu-foto-status" role="status" aria-live="polite">A foto é recortada em quadrado e reduzida antes de subir.</p>
+      <div class="pe-capa">
+        <span class="pe-campo-rotulo">Fundo do perfil</span>
+        <div class="pe-capa-preview" id="social-eu-capa-preview" aria-hidden="true"><span>Prévia do fundo</span></div>
+        <div class="pe-temas" role="group" aria-label="Fundos padrão">
+        <button type="button" class="pe-tema" data-capa-tema="aurora" aria-pressed="false"><span class="pe-tema-cor" data-cor="aurora" aria-hidden="true"></span>Aurora</button>
+        <button type="button" class="pe-tema" data-capa-tema="entardecer" aria-pressed="false"><span class="pe-tema-cor" data-cor="entardecer" aria-hidden="true"></span>Entardecer</button>
+        <button type="button" class="pe-tema" data-capa-tema="oceano" aria-pressed="false"><span class="pe-tema-cor" data-cor="oceano" aria-hidden="true"></span>Oceano</button>
+        <button type="button" class="pe-tema" data-capa-tema="floresta" aria-pressed="false"><span class="pe-tema-cor" data-cor="floresta" aria-hidden="true"></span>Floresta</button>
+        <button type="button" class="pe-tema" data-capa-tema="vinho" aria-pressed="false"><span class="pe-tema-cor" data-cor="vinho" aria-hidden="true"></span>Vinho</button>
+        <button type="button" class="pe-tema" data-capa-tema="grafite" aria-pressed="false"><span class="pe-tema-cor" data-cor="grafite" aria-hidden="true"></span>Grafite</button>
+        <button type="button" class="pe-tema" data-capa-tema="" aria-pressed="false"><span class="pe-tema-cor" data-cor="nenhum" aria-hidden="true"></span>Sem fundo</button>
+        </div>
+        <label class="soc-btn" for="social-eu-capa">
+          <svg class="ic"><use href="#i-up"/></svg>Enviar imagem de fundo
+        </label>
+        <input type="file" id="social-eu-capa" accept="image/png,image/jpeg,image/webp" class="pe-arquivo">
+        <p class="pe-dica" id="social-eu-capa-dica"></p>
+      </div>
+    </section>
+
+    <section class="pe-grupo">
+      <div class="pe-grupo-head">
+        <svg class="ic"><use href="#i-user"/></svg>
+        <div><h2>Informações pessoais</h2><p>Como você aparece para a comunidade.</p></div>
+      </div>
+      <div class="pe-campo">
+        <label for="pe_nome">Nome de exibição</label>
+        <input id="pe_nome" type="text" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Seu nome">
+        <small class="pe-dica">O mesmo nome usado no restante do VYBE.</small>
+      </div>
+      <div class="pe-campo">
+        <label for="social-eu-handle-input">Nome de usuário</label>
+        <div class="pe-arroba"><span aria-hidden="true">@</span><input id="social-eu-handle-input" type="text" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="seu @"></div>
+        <small class="pe-dica" id="pe-handle-dica">Dá para trocar uma única vez.</small>
+      </div>
+      <div class="pe-campo">
+        <label for="social-eu-bio">Biografia</label>
+        <textarea id="social-eu-bio" rows="3" maxlength="160" placeholder="Uma frase sobre você"></textarea>
+        <small class="pe-dica pe-contador"><span id="pe-bio-conta">0</span>/160</small>
+      </div>
+      <p class="pe-nota"><svg class="ic"><use href="#i-lock"/></svg><span>A identificação de membro vem da sua conta VYBE e não muda por aqui.</span></p>
+    </section>
+
+    <section class="pe-grupo">
+      <div class="pe-grupo-head">
+        <svg class="ic"><use href="#i-globe"/></svg>
+        <div><h2>Privacidade</h2><p>Quem pode encontrar o seu perfil.</p></div>
+      </div>
+      <div class="pe-opcoes" role="radiogroup" aria-label="Privacidade do perfil" data-grupo="publico">
+        <button type="button" class="pe-opcao" data-pe-opcao="1" role="radio" aria-checked="false">
+          <span class="pe-opcao-cab"><svg class="ic"><use href="#i-globe"/></svg>Público</span>
+          <small>Aparece na busca, nos rankings e no feed de quem te segue. O histórico de escuta continua privado.</small>
+        </button>
+        <button type="button" class="pe-opcao" data-pe-opcao="0" role="radio" aria-checked="false">
+          <span class="pe-opcao-cab"><svg class="ic"><use href="#i-lock"/></svg>Privado</span>
+          <small>Só quem você segue encontra o seu perfil. Ele não aparece na busca nem nos rankings.</small>
+        </button>
+      </div>
+    </section>
+
+    <section class="pe-grupo">
+      <div class="pe-grupo-head">
+        <svg class="ic"><use href="#i-share"/></svg>
+        <div><h2>Compartilhamento musical</h2><p>O que aparece como sua atividade.</p></div>
+      </div>
+      <div class="pe-opcoes" role="radiogroup" aria-label="Compartilhar o que estou ouvindo" data-grupo="compartilha">
+        <button type="button" class="pe-opcao" data-pe-opcao="1" role="radio" aria-checked="false">
+          <span class="pe-opcao-cab"><svg class="ic"><use href="#i-share"/></svg>Ligado</span>
+          <small>Você pode publicar a música que está tocando. O feed mostra a faixa e a capa para quem você segue.</small>
+        </button>
+        <button type="button" class="pe-opcao" data-pe-opcao="0" role="radio" aria-checked="false">
+          <span class="pe-opcao-cab"><svg class="ic"><use href="#i-lock"/></svg>Desligado</span>
+          <small>Ninguém vê o que você ouve e o botão de publicar fica desativado.</small>
+        </button>
+      </div>
+    </section>
+
+    <div class="pe-acoes">
+      <button type="button" class="pe-salvar" id="social-eu-salvar"><svg class="ic"><use href="#i-check"/></svg>Salvar alterações</button>
+      <p class="pe-status" id="social-eu-status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div id="tab-plsocial" class="panel hide">
+    <div class="pl-top">
+      <button type="button" class="pl-back" data-tab="social" aria-label="Voltar para o Social"><svg class="ic"><use href="#i-arrow-left"/></svg></button>
+    </div>
+    <section class="pl-hero">
+      <div class="pl-hero-cover" id="plsocial-cover"></div>
+      <div class="pl-hero-copy">
+        <span class="playlist-count-label" id="plsocial-dono">Playlist compartilhada</span>
+        <h1 id="plsocial-nome">Playlist</h1>
+        <p class="pl-hero-meta" id="plsocial-meta"></p>
+      </div>
+    </section>
+    <div class="pl-actions">
+      <button type="button" id="plsocial-tocar" class="pl-play" aria-label="Reproduzir playlist"><svg class="ic f"><use href="#i-play"/></svg></button>
+      <button type="button" id="plsocial-salvar" class="pl-toggle" aria-pressed="false" aria-label="Salvar na biblioteca" title="Salvar na biblioteca"><svg class="ic"><use href="#i-plus"/></svg></button>
+    </div>
+    <div id="plsocial-faixas" class="soc-lista"></div>
+  </div>
+
+<div id="tab-pl" class="panel hide">
+    <div class="pl-top">
+      <button type="button" class="pl-back" data-plclose aria-label="Voltar para a biblioteca"><svg class="ic"><use href="#i-arrow-left"/></svg></button>
+    </div>
+    <section class="pl-hero">
+      <div class="pl-hero-cover" id="pl-hero-cover"></div>
+      <div class="pl-hero-copy">
+        <span class="playlist-count-label">Playlist</span>
+        <h1 id="pl-hero-name">Playlist</h1>
+        <p class="pl-hero-meta" id="pl-hero-meta">0 músicas</p>
+      </div>
+    </section>
+    <div class="pl-actions" id="pl_controls">
+      <button type="button" id="bpl_play" class="pl-play" aria-label="Reproduzir playlist"><svg class="ic f"><use href="#i-play"/></svg></button>
+      <button type="button" id="bpl_shuffle" class="pl-toggle" aria-pressed="false" aria-label="Aleatório" title="Aleatório"><svg class="ic"><use href="#i-shuffle"/></svg></button>
+      <button type="button" id="bpl_repeat" class="pl-toggle" aria-pressed="false" aria-label="Repetir desativado" title="Repetir"><svg class="ic"><use href="#i-repeat"/></svg></button>
+      <button type="button" id="bpl_download_all" class="pl-toggle" aria-label="Baixar playlist" title="Baixar playlist"><svg class="ic"><use href="#i-download"/></svg></button>
+      <span class="pl-spacer"></span>
+      <button type="button" id="bpl_menu_toggle" aria-label="Mais opções" aria-expanded="false">⋮</button>
+    </div>
+    <div class="pl-menu hide" id="pl_menu">
+      <button type="button" id="bpl_menu_add">Adicionar músicas</button>
+      <button type="button" id="bpl_menu_cover">Alterar capa</button>
+      <button type="button" id="bpl_menu_rename">Renomear playlist</button>
+      <button type="button" id="bpl_menu_export">Exportar playlist (CSV)</button>
+      <button type="button" id="bpl_menu_export_m3u">Exportar playlist (M3U)</button>
+      <button type="button" id="bpl_menu_dup">Remover duplicados</button>
+      <button type="button" id="bpl_menu_export_links">Exportar com links do Spotify</button>
+      <button type="button" id="bpl_menu_spotify">Adicionar músicas do Spotify (link)</button>
+      <button type="button" class="danger" id="bpl_menu_del">Excluir playlist</button>
+    </div>
+    <form class="pl-rename hide" id="track_edit_form" autocomplete="off">
+      <label class="playlist-count-label" for="track_edit_titulo">Título</label>
+      <input id="track_edit_titulo" type="text" maxlength="200" placeholder="Título da música">
+      <label class="playlist-count-label" for="track_edit_artista">Artista</label>
+      <input id="track_edit_artista" type="text" maxlength="200" placeholder="Artista">
+      <div class="pl-rename-actions">
+        <button type="submit">Salvar</button>
+        <button type="button" id="track_edit_cancel">Cancelar</button>
+      </div>
+    </form>
+    <form class="pl-rename hide" id="pl_rename_form" autocomplete="off">
+      <label class="playlist-count-label" for="pl_rename_nome">Novo nome</label>
+      <input id="pl_rename_nome" type="text" maxlength="80" placeholder="Nome da playlist">
+      <div class="pl-rename-actions">
+        <button type="submit">Salvar</button>
+        <button type="button" id="pl_rename_cancel">Cancelar</button>
+      </div>
+    </form>
+    <form class="pl-rename hide" id="pl_spotify_form" autocomplete="off">
+      <label class="playlist-count-label" for="pl_spotify_link">Link da playlist do Spotify</label>
+      <input id="pl_spotify_link" type="url" maxlength="300" inputmode="url" placeholder="https://open.spotify.com/playlist/...">
+      <p class="gd" id="pl_spotify_status">Cole o link de uma playlist pública. O VYBE procura cada música e adiciona à playlist.</p>
+      <div class="pl-rename-actions">
+        <button type="submit">Importar músicas</button>
+        <button type="button" id="pl_spotify_cancel">Cancelar</button>
+      </div>
+    </form>
+    <div id="pl_tracks" class="lst pl-tracks"></div>
+  </div>
+
+  <div id="tab-downloads" class="panel hide">
+  <section class="dl-head">
+    <span class="downloads-kicker">Sua coleção offline</span>
+    <h1>Downloads</h1>
+    <p class="gd">As músicas baixadas ficam no armazenamento privado do VYBE.</p>
+    <div class="dl-bar">
+      <span class="dlcount" id="downloads-summary">Carregando…</span>
+      <button type="button" id="downloads-refresh" class="link-btn">Atualizar</button>
+      <button type="button" id="downloads-verificar" class="link-btn">Verificar</button>
+      <button type="button" id="downloads-delete-all" class="danger" disabled>Apagar todos</button>
+    </div>
+    <div class="dl-check hide" id="downloads-check">
+      <span id="downloads-check-txt"></span>
+      <button type="button" id="downloads-limpar-lixo" class="danger">Limpar restos</button>
+    </div>
+    <label class="offline-mode-row" for="offline-mode"><input id="offline-mode" type="checkbox"><span><b>Modo offline</b><small>Tocar somente músicas salvas neste aparelho, sem acessar a internet.</small></span></label>
+    <div class="card dl-space" id="downloads-espaco-card">
+      <div class="gp"><svg class="ic"><use href="#i-disc"/></svg><h2>Espaço usado</h2></div>
+      <p class="gd" id="espaco-total">Calculando o que está salvo…</p>
+      <div id="espaco-barras" class="espaco-barras"></div>
+      <div id="espaco-artistas" class="gd" style="margin-top:8px"></div>
+      <details id="espaco-maiores-box" style="margin-top:10px">
+        <summary class="gd" style="cursor:pointer">Maiores arquivos</summary>
+        <div id="espaco-maiores"></div>
+      </details>
+    </div>
+    <div id="downloads-list" class="lst"></div>
+    <div class="dl-more hide" id="downloads-more-wrap"><button type="button" id="downloads-more">Mostrar mais</button></div>
+  </section>
+  <div class="card" id="spotdl-identify-card" style="margin-top:14px" hidden>
+      <div class="gp"><svg class="ic"><use href="#i-search"/></svg><h2>Identificar pelo Spotify</h2></div>
+      <p class="gd">Cole o link de uma faixa do Spotify (ou o nome da música) para consultar os metadados. Se o serviço auxiliar SpotDL estiver configurado, o mesmo botão baixa o áudio pelo SpotDL; sem ele, o VYBE procura arquivos no Wikimedia Commons com licença CC0, CC BY ou CC BY-SA, autoria e página de origem. Confira a licença e a autoria na página original antes de baixar do Commons.</p>
+      <label for="spotdl-track-url">Link da faixa</label>
+      <input id="spotdl-track-url" type="url" maxlength="500" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/track/...">
+      <div class="row" style="margin-top:10px;align-items:center">
+        <button type="button" id="spotdl-identify-btn">Identificar música</button>
+        <span class="gd" id="spotdl-service-state" role="status" aria-live="polite">Verificando serviço…</span>
+      </div>
+      <div id="spotdl-identify-results" aria-live="polite"></div>
+      <p class="gd" id="commons-service-state" role="status" aria-live="polite">Verificando catálogo de áudio livre…</p>
+    </div>
+  </div>
+
+
+  <div id="tab-imp" class="panel hide">
+    <div class="card">
+      <div class="gp"><svg class="ic"><use href="#i-disc"/></svg><h2>Importar do Spotify (link)</h2></div>
+      <p class="gd">Cole o link de uma playlist pública do Spotify. O VYBE cria uma playlist nova aqui com as músicas que conseguir encontrar.</p>
+      <label for="imp_spotify_link">Link da playlist</label>
+      <input id="imp_spotify_link" type="url" maxlength="300" inputmode="url" placeholder="https://open.spotify.com/playlist/...">
+      <label for="imp_spotify_nome">Nome da playlist (opcional)</label>
+      <input id="imp_spotify_nome" type="text" maxlength="80" placeholder="Deixe vazio para usar o nome do Spotify">
+      <div class="row" style="margin-top:12px"><button class="p" id="bimp_spotify"><svg class="ic"><use href="#i-plus"/></svg>Importar do Spotify</button><span id="imp_spotify_st" class="mut g"></span></div>
+    </div>
+    <div class="card">
+      <div class="gp"><svg class="ic"><use href="#i-up"/></svg><h2>Importar playlist</h2></div>
+      <p class="gd">Spotify: exporte a playlist em CSV pelo site Exportify e solte o arquivo aqui, ou cole um nome de música por linha (ex.: <i>Artista - Música</i>).</p>
+      <label class="dz" id="dz"><svg class="ic"><use href="#i-up"/></svg><b id="dzn">Arraste um CSV, TXT ou M3U</b>ou toque para escolher<input id="arq" type="file" accept=".csv,.txt,.m3u,.m3u8"></label>
+      <label for="pl_import_name">Nome da playlist (opcional)</label>
+      <input id="pl_import_name" type="text" maxlength="80" placeholder="Ex.: Minha playlist do Spotify">
+      <label for="txt">Ou cole a lista aqui</label>
+      <textarea id="txt" rows="6" placeholder="Artista - Música"></textarea>
+      <div class="row" style="margin-top:12px"><button class="p" id="bimp"><svg class="ic"><use href="#i-plus"/></svg>Importar</button><span id="impst" class="mut g"></span></div>
+      <div class="pb hide" id="impb"><i></i></div>
+    </div>
+  </div>
+
+  <div id="tab-cfg" class="panel hide">
+    <div class="card" id="conta-card">
+      <div class="gp"><svg class="ic"><use href="#i-user"/></svg><h2>Conta</h2></div>
+      <p class="gd">Nome de exibição mostrado no app. Vale minúsculo, sem acento e sem espaço: só letras, números, ponto, hífen e underline, até 20 caracteres.</p>
+      <label for="c_nome">Nome de exibição</label><input id="c_nome" type="text" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <div class="row" style="margin-top:12px"><button class="p" id="bnome"><svg class="ic"><use href="#i-check"/></svg>Salvar nome</button><span id="nome_st" class="mut g"></span></div>
+    </div>
+    <div class="card cfg-atalho" id="social-eu-card">
+      <div class="gp"><svg class="ic"><use href="#i-users"/></svg><h2>Perfil social</h2></div>
+      <p class="gd">Bio, @, privacidade e o que você compartilha agora ficam no seu perfil, dentro do Social.</p>
+      <button type="button" class="cfg-atalho-btn" id="cfg-abrir-perfil"><span class="cfg-atalho-av" id="cfg-eu-avatar"></span><span><b id="cfg-eu-nome">Meu perfil</b><small id="cfg-eu-handle">@—</small></span><svg class="ic"><use href="#i-chevron"/></svg></button>
+    </div>
+    <div class="card" id="aparencia-card">
+      <div class="gp"><svg class="ic"><use href="#i-disc"/></svg><h2>Aparência</h2></div>
+      <p class="gd">Cores, fonte, ícones, animações e o visual da tela de reprodução. Fica salvo neste aparelho.</p>
+      <label for="ap_tema">Tema</label>
+      <select id="ap_tema">
+        <optgroup label="Fundos escuros">
+          <option value="escuro">Preto (padrão)</option>
+          <option value="roxo">Roxo profundo</option>
+          <option value="oled">Preto puro (OLED)</option>
+          <option value="meia-noite">Meia-noite (azul)</option>
+          <option value="oceano">Oceano (azul-petróleo)</option>
+          <option value="indigo">Índigo</option>
+          <option value="floresta">Floresta (verde)</option>
+          <option value="esmeralda">Esmeralda</option>
+          <option value="vinho">Vinho</option>
+          <option value="rosa">Rosa profundo</option>
+          <option value="magenta">Magenta</option>
+          <option value="cafe">Café</option>
+          <option value="grafite">Grafite</option>
+        </optgroup>
+        <optgroup label="Fundos claros">
+          <option value="claro">Claro</option>
+          <option value="areia">Areia (creme)</option>
+          <option value="lavanda">Lavanda</option>
+          <option value="rosa-claro">Rosa claro</option>
+          <option value="menta">Menta</option>
+        </optgroup>
+      </select>
+      <label for="palette-select">Cor de destaque</label>
+      <select id="palette-select">
+        <option value="spotify">Verde Spotify (padrão)</option>
+        <option value="coral">Coral VYBE</option>
+        <option value="lime">Lima</option>
+        <option value="menta">Menta</option>
+        <option value="purple">Roxo</option>
+        <option value="violeta">Violeta</option>
+        <option value="blue">Azul</option>
+        <option value="cyan">Ciano</option>
+        <option value="turquesa">Turquesa</option>
+        <option value="orange">Laranja</option>
+        <option value="gold">Dourado</option>
+        <option value="pink">Rosa</option>
+        <option value="rosa">Rosa-chiclete</option>
+        <option value="red">Vermelho</option>
+      </select>
+      <label for="ap_fonte">Fonte</label>
+      <select id="ap_fonte">
+        <option value="sistema">Padrão do sistema</option>
+        <option value="arredondada">Arredondada</option>
+        <option value="serifada">Serifada</option>
+        <option value="mono">Monoespaçada</option>
+        <option value="condensada">Condensada</option>
+      </select>
+      <label for="ap_icones">Ícones</label>
+      <select id="ap_icones">
+        <option value="padrao">Padrão</option>
+        <option value="fina">Traço fino</option>
+        <option value="grossa">Traço grosso</option>
+      </select>
+      <label for="ap_anim">Animações</label>
+      <select id="ap_anim">
+        <option value="completa">Completas</option>
+        <option value="reduzida">Reduzidas</option>
+        <option value="desligada">Desligadas</option>
+      </select>
+      <label for="ap_player">Tela de reprodução</label>
+      <select id="ap_player">
+        <option value="capa">Capa grande (padrão)</option>
+        <option value="compacto">Compacta</option>
+        <option value="vinil">Vinil girando</option>
+        <option value="minimal">Minimalista (sem capa)</option>
+      </select>
+      <div class="h3" style="margin-top:20px">Barra de navegação</div>
+      <p class="gd" style="margin:0 0 8px">Escolha a ordem dos menus da barra de baixo.</p>
+      <div id="ap_nav" class="ap-nav"></div>
+      <div class="row" style="margin-top:14px"><button type="button" id="ap_reset"><svg class="ic"><use href="#i-repeat"/></svg>Restaurar padrão</button><span id="ap_st" class="mut g"></span></div>
+    </div>
+    <div class="card cfg-intro">
+      <div class="gp"><svg class="ic"><use href="#i-cfg"/></svg><h2>Preferências do aplicativo</h2></div>
+      <label class="sw"><input id="live-mode" type="checkbox"> Eu faço live (mostrar ferramentas de transmissão)</label>
+      <p class="gd">Se você não faz live, as opções de TikTok, chat e overlays ficam ocultas.</p>
+      <div class="vol"><svg class="ic"><use href="#i-vol"/></svg><input id="vol" type="range" min="0" max="130" aria-label="Volume"><small id="volv" style="width:34px;text-align:right"></small></div>
+      <label class="sw"><input id="auto" type="checkbox"> Reprodução automática</label>
+      <label class="sw"><input id="auto-download" type="checkbox"> Baixar automaticamente as músicas que começarem a tocar</label>
+      <label class="sw" hidden><input id="spotdl-auto" type="checkbox"> Preferir o serviço SpotDL nos downloads (sem ele, o app baixa pelo YouTube)</label>
+    </div>
+    <div class="card live-setting" id="live-settings">
+      <div class="gp"><svg class="ic"><use href="#i-user"/></svg><h2>Live do TikTok</h2></div>
+      <p class="gd">Conta que o bot vai acompanhar para receber pedidos.</p>
+      <label for="c_tiktok">Seu @ do TikTok (sem @)</label><input id="c_tiktok" type="text" autocapitalize="none">
+    </div>
+    <div class="card live-setting" id="live-requests">
+      <div class="gp"><svg class="ic"><use href="#i-list"/></svg><h2>Pedidos do chat</h2></div>
+      <p class="gd">Limites aplicados a quem pede músicas pela live.</p>
+      <label for="c_dur">Duração máxima (segundos, 0 = sem limite)</label><input id="c_dur" type="number">
+      <label for="c_pp">Máximo de músicas por pessoa na fila</label><input id="c_pp" type="number">
+      <label for="c_votos">Votos para pular com !voteskip</label><input id="c_votos" type="number">
+    </div>
+    <div class="card live-setting" id="live-moderation">
+      <div class="gp"><svg class="ic"><use href="#i-lock"/></svg><h2>Moderação</h2></div>
+      <label for="c_bloq">Palavras bloqueadas nos títulos (separadas por vírgula)</label><input id="c_bloq" type="text">
+      <label for="c_mods">Moderadores extras (@ separados por vírgula)</label><input id="c_mods" type="text">
+      <div class="row" style="margin-top:16px"><button class="p" id="bcfg"><svg class="ic"><use href="#i-check"/></svg>Salvar</button><span id="c_st" class="mut g"></span></div>
+    </div>
+</div>
+
+  <div id="tab-sis" class="panel hide">
+    <div class="more-hero"><span class="more-kicker">VYBE · SISTEMA</span><h2>Atualizações, aparelhos e conta.</h2></div>
+    <div class="card" id="update-card">
+      <div class="gp"><svg class="ic"><use href="#i-download"/></svg><h2>Atualizações</h2></div>
+      <p class="gd" id="up_resumo">Versão instalada: verificando…</p>
+      <div id="up_nova" class="hide">
+        <p><b id="up_nova_titulo"></b></p>
+        <ul id="up_notas" class="gd" style="margin:6px 0 12px 18px;padding:0"></ul>
+        <div class="row"><button class="p" id="up_baixar"><svg class="ic"><use href="#i-download"/></svg>Baixar e instalar</button><button id="up_cancelar" class="hide">Cancelar</button></div>
+        <div id="up_barra_wrap" class="hide" style="margin-top:10px"><div style="height:6px;border-radius:3px;background:var(--s3);overflow:hidden"><i id="up_barra" style="display:block;height:100%;width:0;background:var(--ac);transition:width .2s"></i></div><small id="up_barra_txt"></small></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button id="up_verificar"><svg class="ic"><use href="#i-repeat"/></svg>Verificar de novo</button></div>
+      <details id="up_lista_box" style="margin-top:12px"><summary class="gd" style="cursor:pointer">Outras versões</summary><div id="up_lista" class="gd" style="margin-top:8px"></div></details>
+      <p class="gd" style="margin-top:10px">A versão nova instala por cima e mantém tudo. Voltar atrás exige desinstalar.</p>
+    </div>
+    <div class="card" id="privacidade-card">
+      <div class="gp"><svg class="ic"><use href="#i-lock"/></svg><h2>Meus dados</h2></div>
+      <p class="gd">Baixe uma cópia dos seus dados ou apague a conta inteira.</p>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+        <button type="button" id="dados-baixar"><svg class="ic"><use href="#i-download"/></svg>Baixar meus dados</button>
+        <button type="button" class="danger" id="dados-excluir"><svg class="ic"><use href="#i-trash"/></svg>Excluir conta</button>
+      </div>
+      <div id="dados-exclusao" class="hide" style="margin-top:10px">
+        <p class="gd" id="dados-exclusao-aviso"></p>
+        <label for="dados-codigo">Código de confirmação</label>
+        <input id="dados-codigo" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
+        <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+          <button type="button" class="danger" id="dados-confirmar">Apagar definitivamente</button>
+          <button type="button" id="dados-cancelar">Cancelar</button>
+        </div>
+      </div>
+      <p class="gd" id="dados-status" role="status" aria-live="polite"></p>
+    </div>
+    <details class="sis-mais" id="sis-aparelhos">
+      <summary><svg class="ic"><use href="#i-repeat"/></svg><span><b>Aparelhos e sincronização</b><small>Pendências de envio e controle do outro celular</small></span><svg class="ic chev"><use href="#i-chevron"/></svg></summary>
+  <div class="card" id="offline-card">
+    <div class="gp"><svg class="ic"><use href="#i-repeat"/></svg><h2>Conexão e pendências</h2></div>
+    <p class="gd" id="offline-resumo" role="status" aria-live="polite">Verificando o que falta sincronizar…</p>
+    <p class="gd" id="offline-detalhe"></p>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+      <button type="button" id="offline-sincronizar"><svg class="ic"><use href="#i-repeat"/></svg>Sincronizar agora</button>
+      <button type="button" id="offline-recarregar">Atualizar</button>
+    </div>
+  </div>
+  <div class="card" id="remoto-card">
+    <div class="gp"><svg class="ic"><use href="#i-disc"/></svg><h2>Outro aparelho</h2></div>
+    <p class="gd">Os botões mandam o comando para o aparelho que estiver tocando. Ligue a opção abaixo nele.</p>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+      <button type="button" id="remoto-play" aria-label="Tocar no outro aparelho"><svg class="ic"><use href="#i-play"/></svg>Tocar</button>
+      <button type="button" id="remoto-pause" aria-label="Pausar no outro aparelho"><svg class="ic"><use href="#i-pause"/></svg>Pausar</button>
+      <button type="button" id="remoto-anterior" aria-label="Voltar uma música no outro aparelho"><svg class="ic"><use href="#i-prev"/></svg>Anterior</button>
+      <button type="button" id="remoto-pular" aria-label="Pular no outro aparelho"><svg class="ic"><use href="#i-skip"/></svg>Pular</button>
+    </div>
+    <label class="sw" style="margin-top:14px"><input id="remoto-receber" type="checkbox"> Receber comandos neste aparelho</label>
+    <p class="gd" id="remoto-status" role="status" aria-live="polite">Desligado. Nada é consultado enquanto a opção estiver desmarcada.</p>
+  </div>
+    </details>
+    <details class="sis-mais" id="sis-admin" style="display:none">
+      <summary><svg class="ic"><use href="#i-key"/></svg><span><b>Administração</b><small>Convites de acesso</small></span><svg class="ic chev"><use href="#i-chevron"/></svg></summary>
+  <div class="card" id="convites-card" style="display:none">
+    <div class="gp"><svg class="ic"><use href="#i-key"/></svg><h2>Convites de acesso</h2></div>
+    <p class="gd">Cada código vale <b>um único cadastro</b>. Gere, copie e envie para a pessoa: quando ela criar a conta, o código deixa de funcionar.</p>
+    <label for="conv-validade">Validade do código</label>
+    <select id="conv-validade"><option value="7">7 dias</option><option value="30">30 dias</option><option value="0">Não expira</option></select>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+      <button class="p" id="bconv-gerar"><svg class="ic"><use href="#i-key"/></svg>Gerar convite</button>
+      <button id="bconv-5">Gerar 5</button>
+      <button id="bconv-atualizar"><svg class="ic"><use href="#i-check"/></svg>Atualizar</button>
+      <button id="bconv-limpar" disabled><svg class="ic"><use href="#i-trash"/></svg>Apagar usados</button>
+    </div>
+    <p class="gd" id="conv-msg"></p>
+    <div id="conv-lista" class="conv-lista"></div>
+  </div>
+    </details>
+    <details class="sis-mais" id="sis-sobre">
+      <summary><svg class="ic"><use href="#i-user"/></svg><span><b>Sobre o VYBE e direitos</b><small>Autoria, licenças e avisos legais</small></span><svg class="ic chev"><use href="#i-chevron"/></svg></summary>
+      <div class="card" id="vybe-about">
+      <div class="gp"><svg class="ic"><use href="#i-user"/></svg><h2>Sobre o VYBE e direitos</h2></div>
+      <p><b>VYBE</b> — aplicativo de música e ferramentas para transmissão.</p>
+      <p class="gd">Desenvolvido por <b>Cássio Henrique</b>.</p>
+      <p class="gd">© 2026 Cássio Henrique. Direitos reservados sobre os elementos originais criados para o VYBE (código, identidade visual e materiais próprios). Componentes e conteúdo de terceiros mantêm seus respectivos titulares e licenças.</p>
+      <p class="gd">Marcas, serviços e conteúdos de terceiros pertencem aos seus respectivos proprietários. VYBE não é afiliado, patrocinado nem endossado pelo Spotify ou TikTok. Capas, músicas e outros conteúdos reproduzidos permanecem sujeitos aos direitos de seus autores e licenciantes. O usuário é responsável por utilizar conteúdo que tenha autorização ou licença adequada, especialmente em transmissões públicas.</p>
+      <p class="gd">O nome e o aviso de direitos não significam registro de marca ou garantia de proteção legal automática. Para proteção formal, consulte orientação jurídica e avalie o registro de marca e a documentação de autoria.</p>
+      </div>
+    </details>
+  </div>
+  <div id="tab-arq" class="panel hide">
+    <div class="more-hero"><span class="more-kicker">VYBE · ARQUIVOS</span><h2>O que fica no aparelho.</h2></div>
+    <div class="card">
+      <div class="gp"><svg class="ic"><use href="#i-download"/></svg><h2>Armazenamento</h2></div>
+      <p class="gd">Streaming por padrão. Baixar guarda o arquivo no armazenamento privado do app.</p>
+      <p class="gd" id="cache_info">Calculando o cache antigo…</p>
+      <p class="gd" id="downloads-cache-summary">Downloads privados do app: verificando…</p>
+      <p class="gd" id="cofre-status">Proteção dos áudios: verificando…</p>
+      <div class="row" style="margin-top:8px"><button type="button" id="bcache">Limpar cache antigo</button><button type="button" id="open-downloads">Ver downloads</button></div>
+    </div>
+    <div class="card" id="backup-card">
+      <div class="gp"><svg class="ic"><use href="#i-up"/></svg><h2>Backup da coleção</h2></div>
+      <p class="gd">Salva playlists, favoritas e histórico num arquivo do app. Restaurar só completa o que falta.</p>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+      <button class="p" type="button" id="backup-criar"><svg class="ic"><use href="#i-download"/></svg>Criar backup agora</button>
+      <button type="button" id="backup-escolher">Restaurar de um arquivo</button>
+      <input id="backup-arquivo" type="file" accept="application/json,.json" aria-label="Escolher arquivo de backup" class="hide">
+      </div>
+      <p class="gd" id="backup-status" role="status" aria-live="polite"></p>
+      <div id="backup-lista" class="lst"></div>
+    </div>
+    <div class="card" id="escuta-card">
+      <div class="gp"><svg class="ic"><use href="#i-list"/></svg><h2>Tempo de escuta</h2></div>
+      <p class="gd" id="escuta-total">Calculando os últimos 7 dias…</p>
+      <div id="escuta-barras" class="escuta-barras"></div>
+      <p class="gd" id="stats-resumo">Somando os últimos 30 dias…</p>
+      <div id="stats-tops" class="stats-tops"></div>
+    </div>
+  </div>
+  <div id="tab-ov" class="panel hide">
+    <div class="card" id="om_card">
+      <div class="gp"><svg class="ic"><use href="#i-disc"/></svg><h2>Personalizar overlay de músicas</h2></div>
+      <p class="gd">Lista transparente (música atual + próximas) para OBS e TikTok Live Studio. A prévia usa o fundo quadriculado só para você ver a transparência.</p>
+      <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap">
+        <label class="g" for="om_res" style="margin:0">Resolução da prévia</label>
+        <select id="om_res" style="min-height:40px;background:rgba(0,0,0,.3);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:0 10px;font:inherit"><option value="1920x1080">1920x1080</option><option value="1280x720">1280x720</option></select>
+      </div>
+      <div class="pvm" id="ompvbox"><iframe id="ompv" title="Prévia do overlay de músicas"></iframe></div>
+      <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+        <button id="bomdemo"><svg class="ic"><use href="#i-play"/></svg>Testar com músicas fictícias</button>
+        <button id="bomreset"><svg class="ic"><use href="#i-x"/></svg>Restaurar padrão</button>
+      </div>
+      <p class="gd" style="margin-top:6px">O teste acontece só nesta prévia: não mexe na fila nem na reprodução reais.</p>
+
+      <div class="h3">Aparência</div>
+      <div class="fg">
+        <div><label for="om_capa">Tamanho das capas <output id="om_capa_v"></output></label><input id="om_capa" type="range" min="40" max="160"></div>
+        <div><label for="om_raio">Arredondamento das capas <output id="om_raio_v"></output></label><input id="om_raio" type="range" min="0" max="50"></div>
+        <div><label for="om_espaco">Espaçamento entre músicas <output id="om_espaco_v"></output></label><input id="om_espaco" type="range" min="0" max="48"></div>
+        <div><label for="om_fonte">Tipo de fonte</label><select id="om_fonte"><option value="sistema">Padrão do sistema</option><option value="arial">Arial</option><option value="verdana">Verdana</option><option value="tahoma">Tahoma</option><option value="trebuchet">Trebuchet MS</option><option value="georgia">Georgia</option><option value="courier">Courier New</option><option value="impact">Impact</option></select></div>
+        <div><label for="om_tam_titulo">Tamanho dos títulos <output id="om_tam_titulo_v"></output></label><input id="om_tam_titulo" type="range" min="12" max="44"></div>
+        <div><label for="om_tam_info">Tamanho das informações <output id="om_tam_info_v"></output></label><input id="om_tam_info" type="range" min="10" max="30"></div>
+        <div><label for="om_cor_titulo">Cor dos títulos</label><input id="om_cor_titulo" type="color"></div>
+        <div><label for="om_cor_artista">Cor dos artistas</label><input id="om_cor_artista" type="color"></div>
+        <div><label for="om_cor_pedido">Cor do nome de quem pediu</label><input id="om_cor_pedido" type="color"></div>
+        <div><label for="om_cor_tempo">Cor dos tempos</label><input id="om_cor_tempo" type="color"></div>
+        <label class="sw full"><input id="om_sombra" type="checkbox"> Sombra leve no texto (ajuda a ler sobre vídeos claros)</label>
+      </div>
+
+      <div class="h3">Posicionamento</div>
+      <div class="fg">
+        <div class="full"><label for="om_posicao">Posição na tela</label><select id="om_posicao"><option value="se">Superior esquerdo</option><option value="sd">Superior direito</option><option value="ie">Inferior esquerdo</option><option value="id">Inferior direito</option><option value="c">Centro</option><option value="pers">Posição personalizada</option></select></div>
+        <div id="om_pers" class="full fg" style="grid-column:1/-1">
+          <div><label for="om_pos_x">Horizontal (%) <output id="om_pos_x_v"></output></label><input id="om_pos_x" type="range" min="0" max="100"></div>
+          <div><label for="om_pos_y">Vertical (%) <output id="om_pos_y_v"></output></label><input id="om_pos_y" type="range" min="0" max="100"></div>
+        </div>
+        <div class="full"><label for="om_margem">Margem da borda <output id="om_margem_v"></output></label><input id="om_margem" type="range" min="0" max="200" step="4"></div>
+      </div>
+
+      <div class="h3">Informações exibidas</div>
+      <div class="fg">
+        <label class="sw"><input id="om_m_capas" type="checkbox"> Capas</label>
+        <label class="sw"><input id="om_m_artistas" type="checkbox"> Artistas</label>
+        <label class="sw"><input id="om_m_pedido" type="checkbox"> Quem pediu</label>
+        <label class="sw"><input id="om_m_tempo" type="checkbox"> Tempo atual</label>
+        <label class="sw"><input id="om_m_inicio" type="checkbox"> Tempo de início</label>
+        <label class="sw"><input id="om_m_barra" type="checkbox"> Barra de progresso</label>
+        <label class="sw"><input id="om_m_eq" type="checkbox"> Equalizador</label>
+        <div class="full"><label for="om_max">Máximo de músicas na fila <output id="om_max_v"></output></label><input id="om_max" type="range" min="1" max="10"></div>
+      </div>
+
+      <div class="h3">Animações</div>
+      <div class="fg">
+        <label class="sw full"><input id="om_anim" type="checkbox"> Ativar animações</label>
+        <div class="full"><label for="om_vel">Velocidade das transições (%) <output id="om_vel_v"></output></label><input id="om_vel" type="range" min="50" max="200" step="10"></div>
+        <div><label for="om_t_entrada">Tempo de entrada (ms) <output id="om_t_entrada_v"></output></label><input id="om_t_entrada" type="range" min="100" max="2000" step="50"></div>
+        <div><label for="om_t_saida">Tempo de saída (ms) <output id="om_t_saida_v"></output></label><input id="om_t_saida" type="range" min="100" max="2000" step="50"></div>
+      </div>
+
+      <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap"><button class="p" id="bom"><svg class="ic"><use href="#i-check"/></svg>Salvar overlay de músicas</button><span id="om_st" class="mut g"></span></div>
+      <div class="ovl" style="margin-top:14px"><div><small>URL do overlay (fonte de navegador no OBS / TikTok Live Studio)</small><code id="om_url"></code></div><button class="p" id="bomcopy" data-copy="" aria-label="Copiar URL do overlay"><svg class="ic"><use href="#i-copy"/></svg>COPIAR URL DO OVERLAY</button></div>
+      <p class="gd" style="margin-top:8px">No OBS: Fontes → + → Navegador → cole a URL, largura 1920 e altura 1080 (ou 1280x720). Não marque “Desligar fonte quando não estiver visível” e deixe o CSS personalizado vazio. Alterações salvas aparecem na live sozinhas, sem atualizar.</p>
+    </div>
+    <div class="card">
+      <div class="gp"><svg class="ic"><use href="#i-disc"/></svg><h2>Prévia do overlay unificado</h2></div>
+      <p class="gd">Mostra a sua música real; sem nada tocando, aparecem dados de exemplo (só aqui na prévia).</p>
+      <div class="pv"><iframe id="ovpv" title="Prévia do overlay"></iframe></div>
+    </div>
+    <div class="card">
+      <div class="gp"><svg class="ic"><use href="#i-cfg"/></svg><h2>Personalização</h2></div>
+      <div class="fg">
+        <div><label for="o_cor1">Cor principal</label><input id="o_cor1" type="color"></div>
+        <div><label for="o_cor2">Cor secundária</label><input id="o_cor2" type="color"></div>
+        <div><label for="o_max">Músicas da fila <output id="o_max_v"></output></label><input id="o_max" type="range" min="1" max="8"></div>
+        <div><label for="o_escala">Tamanho (%) <output id="o_escala_v"></output></label><input id="o_escala" type="range" min="50" max="150" step="5"></div>
+        <div><label for="o_vel">Velocidade das animações (%) <output id="o_vel_v"></output></label><input id="o_vel" type="range" min="50" max="200" step="10"></div>
+        <div><label for="o_espaco">Espaçamento <output id="o_espaco_v"></output></label><input id="o_espaco" type="range" min="0" max="24"></div>
+        <div><label for="o_posicao">Posição</label><select id="o_posicao"><option value="ie">Inferior esquerdo</option><option value="id">Inferior direito</option><option value="se">Superior esquerdo</option><option value="sd">Superior direito</option><option value="c">Centro</option></select></div>
+        <div><label for="o_estilo">Estilo</label><select id="o_estilo"><option value="vidro">Vidro</option><option value="solido">Sólido</option><option value="minimo">Mínimo (sem fundo)</option></select></div>
+        <div><label for="o_margem">Margem da borda <output id="o_margem_v"></output></label><input id="o_margem" type="range" min="0" max="200" step="4"></div>
+        <div><label for="o_auto_ocultar">Ocultar após (s, 0 = nunca)</label><input id="o_auto_ocultar" type="number" min="0" max="3600"></div>
+        <label class="sw"><input id="o_capas" type="checkbox"> Mostrar capas</label>
+        <label class="sw"><input id="o_avatares" type="checkbox"> Mostrar avatares</label>
+        <label class="sw"><input id="o_pedido" type="checkbox"> Mostrar quem pediu</label>
+        <label class="sw"><input id="o_tempo" type="checkbox"> Mostrar progresso</label>
+      </div>
+      <div class="row" style="margin-top:16px"><button class="p" id="bov"><svg class="ic"><use href="#i-check"/></svg>Salvar overlay</button><span id="o_st" class="mut g"></span></div>
+    </div>
+    <div class="card">
+      <div class="gp"><svg class="ic"><use href="#i-copy"/></svg><h2>Links para overlay</h2></div>
+      <p class="gd">Cole como fonte de navegador no OBS ou Prism (1920x1080, fundo transparente). Use o <b>Overlay unificado</b>: música atual e fila em uma única fonte. Os outros links continuam funcionando.</p>
+      <div id="c_ovl"></div>
+    </div>
+  </div>
+ </main>
+</div>
+  <nav class="tabs" aria-label="Navegação principal">
+    <button type="button" data-tab="fila" class="on"><svg class="ic"><use href="#i-list"/></svg><span>Início</span></button>
+    <button type="button" data-tab="search"><svg class="ic"><use href="#i-search"/></svg><span>Buscar</span></button>
+    <button type="button" data-tab="bib"><svg class="ic"><use href="#i-lib"/></svg><span>Biblioteca</span></button>
+    <button type="button" data-tab="downloads"><svg class="ic"><use href="#i-download"/></svg><span>Downloads</span></button>
+    <button type="button" data-tab="social"><svg class="ic"><use href="#i-users"/></svg><span>Social</span></button>
+    <button type="button" data-tab="mais"><svg class="ic"><use href="#i-cfg"/></svg><span>Mais</span></button>
+  </nav>
+</div>
+
+<script src="js/painel.js"></script>
+<script src="js/social.js"></script>
+
+
+<script id="TikMusicFilesFallback">
+/* Fora do app Android (PC/navegador) nao existe a ponte nativa. Este fallback
+   baixa pelo proprio servidor (/dl/<token>), mantendo os mesmos botoes. */
+if (!window.TikMusicFiles) {
+  (function () {
+    function baixarDoServidor(token, nome) {
+      if (!token) return;
+      var a = document.createElement('a');
+      a.href = '/dl/' + encodeURIComponent(token);
+      if (nome) a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.remove(); }, 1000);
+      // Sem a ponte nativa não existe callback: avisa o painel aqui, senão o botão
+      // fica em "Salvando…" e o download de playlist espera 6 min por faixa.
+      if (window.tmArquivoEvento) window.tmArquivoEvento(token, 100, true, true, 'Arquivo enviado para os downloads do navegador.');
+    }
+    function baixarTexto(nome, mime, texto) {
+      var blob = new Blob([texto], { type: mime || 'text/plain;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = nome || 'export.txt';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    }
+    window.TikMusicFiles = {
+      salvarDownload: function (token, nome) { baixarDoServidor(token, nome); },
+      salvarDownloadLicenciado: function (token, nome) { baixarDoServidor(token, nome); },
+      exportarTexto: function (nome, mime, texto) { baixarTexto(nome, mime, texto); }
+    };
+  })();
+}
+</script>
+</body>
+</html>

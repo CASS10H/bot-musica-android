@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- APK baixado pelo backend fica em filesDir/atualizacoes/ -->
+    <files-path name="atualizacoes" path="." />
+</paths>

@@ -1,0 +1,141 @@
+name: TIKMUSIC - validar e compilar APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tikmusic-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Testes automatizados
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: app/src/main/python/requirements.txt
+
+      - name: Instalar dependências do backend
+        # O requirements.txt tem `vendor/protobuf3-to-dict`, caminho relativo ao
+        # diretório do módulo (é assim que o Chaquopy resolve). Rodar da raiz quebra.
+        working-directory: app
+        run: pip install -r src/main/python/requirements.txt
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Suíte Python (falha o build se quebrar)
+        shell: bash
+        working-directory: app/src/main/python
+        run: |
+          set -euo pipefail
+          modulos=$(ls tests/test_*.py | sed 's#/#.#g; s#\.py$##' | tr '\n' ' ')
+          echo "Rodando: $modulos"
+          python -m unittest $modulos
+
+  validate-and-build:
+    name: Validar projeto e gerar APKs
+    needs: testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Python para verificações estáticas
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Configurar Node para validar JavaScript
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Validar ZIP, Python, XML e JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import ast
+          import pathlib
+          import xml.etree.ElementTree as ET
+          root = pathlib.Path('.')
+          for p in (root / 'app/src/main/python').glob('*.py'):
+              ast.parse(p.read_text(encoding='utf-8'), filename=str(p))
+              print(f'Python OK: {p}')
+          for p in (root / 'app/src/main').rglob('*.xml'):
+              ET.parse(p)
+              print(f'XML OK: {p}')
+          PY
+          python - <<'PY'
+          import pathlib, re, subprocess, tempfile
+          root = pathlib.Path('app/src/main/assets/bot-musica')
+          with tempfile.TemporaryDirectory() as td:
+              for html in root.glob('*.html'):
+                  source = html.read_text(encoding='utf-8')
+                  scripts = re.findall(r'<script[^>]*>(.*?)</script>', source, re.I | re.S)
+                  for index, script in enumerate(scripts):
+                      js = pathlib.Path(td) / f'{html.stem}-{index}.js'
+                      js.write_text(script, encoding='utf-8')
+                      subprocess.run(['node', '--check', str(js)], check=True)
+                  print(f'HTML/JS OK: {html}')
+          PY
+          for js in app/src/main/assets/bot-musica/js/*.js; do
+            node --check "$js"
+            echo "JS OK: $js"
+          done
+
+      - name: Cache Gradle e dependências Chaquopy
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cache/tikmusic-gradle
+          key: tikmusic-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', '**/*.gradle.kts', 'gradle.properties', 'app/src/main/python/requirements.txt') }}
+          restore-keys: |
+            tikmusic-gradle-${{ runner.os }}-
+
+      - name: Compilar Debug e Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
+
+      - name: Publicar APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: TIKMUSIC-APKs-${{ github.run_number }}
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14

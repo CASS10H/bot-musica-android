@@ -1,0 +1,45 @@
+/* VYBE 3.9 — rede de segurança para WebView sem color-mix().
+   Carregada depois das camadas 3.x; só age quando o navegador naco entende
+   color-mix(), que é o caso de WebView antiga (Chrome < 111). Nas versões
+   modernas o bloco inteiro é ignorado. */
+@supports not (background: color-mix(in srgb, #000 50%, #fff)) {
+  :root {
+    --v32-surface: var(--s1);
+    --v32-border: var(--ln);
+    --v32-glow: transparent;
+  }
+
+  /* Início */
+  #tab-fila .home-tile,
+  #tab-fila .home-tile:first-child { background: var(--s2); }
+  #tab-fila .rail .empty { background: var(--s1); }
+  #tab-fila .rec-head > button { background: var(--s2); }
+
+  /* Biblioteca */
+  #tab-bib > .home-top { background: var(--s2); }
+  #tab-bib #mixes-card { background: var(--s1); }
+  #tab-bib .mix-card { background: var(--s2); }
+  #tab-bib .playlist-create-tile { background: none; }
+  #tab-bib #pl_list .playlist-row.selected {
+    background: var(--s2);
+    border-color: var(--ac);
+  }
+
+  /* Social e perfis */
+  #tab-social .soc-nav-btn.is-on { background: var(--s2); }
+  #tab-social .soc-compose,
+  #tab-social .soc-mus,
+  #tab-social .soc-vazio { background: var(--s1); }
+  #tab-perfil .soc-hero-bg { background: linear-gradient(180deg, var(--s2), var(--bg)); }
+
+  /* Configurações */
+  #tab-cfg > .card,
+  #tab-cfg .live-setting { background: var(--s2); }
+
+  /* Autenticação, player e superfices genéricas */
+  .auth { background: var(--bg); }
+  #vybe-fullplayer:before { background: var(--s1); }
+  .card,
+  .sheet,
+  .panel { background-color: var(--s1); }
+}

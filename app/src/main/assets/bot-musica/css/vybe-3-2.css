@@ -1,0 +1,127 @@
+/* VYBE 3.2 — experiência de reprodução e refinamento de superfícies.
+   Apenas CSS: preserva os IDs, eventos, estados e contratos do aplicativo. */
+
+:root{
+  --v32-surface:color-mix(in srgb,var(--s1) 94%,var(--bg));
+  --v32-border:color-mix(in srgb,var(--tx) 9%,transparent);
+  --v32-glow:color-mix(in srgb,var(--ac) 18%,transparent);
+}
+
+/* Player compacto: dock mais legível e com alvos de toque consistentes. */
+.vybe-mini-player{
+  min-height:70px;
+  grid-template-columns:48px minmax(0,1fr) auto auto;
+  gap:11px;
+  padding:9px 12px;
+  border-color:color-mix(in srgb,var(--ac) 20%,rgba(255,255,255,.12));
+}
+.vmp-info{min-width:0;}
+.vmp-info b,.vmp-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.vmp-control{flex:0 0 auto;}
+#vmp-play{box-shadow:0 5px 16px var(--v32-glow);}
+
+/* Player completo: ritmo e legibilidade em telas móveis. */
+#vybe-fullplayer:not(.hide){isolation:isolate;}
+#vybe-fullplayer .vfp-top{flex:0 0 auto;}
+#vybe-fullplayer .vfp-stage{display:flex;align-items:center;justify-content:center;}
+#vybe-fullplayer .vfp-art{
+  width:min(76vw, min(43vh,390px));
+  aspect-ratio:1;
+  background-color:var(--s2);
+  border-radius:22px;
+  box-shadow:0 24px 64px rgba(0,0,0,.34),0 0 0 1px rgba(255,255,255,.06);
+}
+#vybe-fullplayer .vfp-meta{min-width:0;}
+#vybe-fullplayer .vfp-track-info{display:flex;align-items:center;justify-content:space-between;gap:14px;}
+#vybe-fullplayer .vfp-text{min-width:0;}
+#vybe-fullplayer .vfp-text b,#vybe-fullplayer .vfp-text small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#vybe-fullplayer .vfp-text b{line-height:1.18;}
+#vybe-fullplayer .vfp-progress{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:10px;}
+#vybe-fullplayer .vfp-track{position:relative;min-width:0;border-radius:99px;cursor:pointer;}
+#vybe-fullplayer .vfp-track i{height:100%;border-radius:99px;}
+#vybe-fullplayer .vfp-controls{display:flex;align-items:center;justify-content:center;}
+#vybe-fullplayer .vfp-controls button{display:grid;place-items:center;border-radius:16px;}
+#vybe-fullplayer .vfp-bottom{display:flex;align-items:center;justify-content:center;gap:clamp(20px,8vw,46px);}
+#vybe-fullplayer .vfp-bottom button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:0 12px;}
+
+/* Filas de músicas: área de texto flexível e botões sem colisão com títulos longos. */
+.lst .mc,.tray-list .mc,#cat-tracks .mc,#lib .mc{min-width:0;}
+.lst .mc .mc-b,.tray-list .mc .mc-b,#cat-tracks .mc .mc-b,#lib .mc .mc-b{min-width:0;}
+.lst .mc .mc-t,.lst .mc .mc-a,
+.tray-list .mc .mc-t,.tray-list .mc .mc-a,
+#cat-tracks .mc .mc-t,#cat-tracks .mc .mc-a,
+#lib .mc .mc-t,#lib .mc .mc-a{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.lst .mc .mc-x button,.tray-list .mc .mc-x button,#cat-tracks .mc .mc-x button,#lib .mc .mc-x button{
+  min-width:38px;min-height:38px;border-radius:12px;
+}
+#ftray .tray-head,#psheet .tray-head{position:sticky;top:0;z-index:2;background:var(--s1);}
+#ftray .tray-list{padding-bottom:calc(18px + env(safe-area-inset-bottom));}
+
+/* Superfícies de interação e estados de foco/pressionado. */
+#vmp-play:focus-visible,#vmp-queue:focus-visible,
+#vybe-fullplayer button:focus-visible,#ftray button:focus-visible,
+#psheet button:focus-visible,#cat-sheet button:focus-visible{
+  outline:2px solid var(--ac);outline-offset:3px;
+}
+#vybe-fullplayer button:active,#ftray button:active,#psheet button:active{transform:scale(.97);}
+#vfp-fav.on{background:var(--v32-glow)!important;color:var(--ac)!important;}
+
+/* Telas compactas: mantém controles acessíveis sem esmagar a capa. */
+@media(max-height:680px) and (max-width:759px){
+  #vybe-fullplayer{padding-top:calc(env(safe-area-inset-top) + 5px);padding-bottom:calc(env(safe-area-inset-bottom) + 8px);}
+  #vybe-fullplayer .vfp-top{height:38px;margin-bottom:3px;}
+  #vybe-fullplayer .vfp-art{width:min(58vw, min(34vh,270px));border-radius:17px;}
+  #vybe-fullplayer .vfp-meta{margin-top:10px;}
+  #vybe-fullplayer .vfp-meta b{font-size:20px;}
+  #vybe-fullplayer .vfp-progress{margin-top:12px;}
+  #vybe-fullplayer .vfp-controls{margin-bottom:10px;}
+  #vybe-fullplayer .vfp-controls .main-play{width:56px;height:56px;}
+  #vybe-fullplayer .vfp-bottom{padding-top:7px;}
+}
+@media(max-width:360px){
+  .vybe-mini-player{grid-template-columns:42px minmax(0,1fr) auto;gap:8px;padding-inline:9px;}
+  .vmp-cover,.vmp-cover .cv{width:42px;height:42px;}
+  #vmp-queue{display:none;}
+  #vybe-fullplayer .vfp-art{width:min(70vw,300px);}
+  #vybe-fullplayer .vfp-bottom{gap:8px;}
+  #vybe-fullplayer .vfp-bottom button{padding-inline:8px;font-size:11px;}
+}
+
+/* Desktop: o player deixa de ser uma coluna vertical e ganha composição em dois painéis. */
+@media(min-width:900px) and (min-height:620px){
+  #vybe-fullplayer:not(.hide){
+    display:grid!important;
+    grid-template-columns:minmax(320px,1.05fr) minmax(360px,.95fr);
+    grid-template-rows:54px minmax(0,1fr) auto auto 58px;
+    grid-template-areas:
+      "top top"
+      "art meta"
+      "art progress"
+      "art controls"
+      "art bottom";
+    align-items:center;
+    column-gap:clamp(34px,7vw,100px);
+    row-gap:12px;
+    padding:clamp(28px,5vh,58px) clamp(42px,9vw,140px);
+    overflow:auto;
+  }
+  #vybe-fullplayer .vfp-bg{position:fixed;}
+  #vybe-fullplayer .vfp-top{grid-area:top;width:100%;margin:0;}
+  #vybe-fullplayer .vfp-stage{grid-area:art;min-height:0;height:100%;margin:0;}
+  #vybe-fullplayer .vfp-art{width:min( min(38vw,66vh),540px);max-width:100%;}
+  #vybe-fullplayer .vfp-meta{grid-area:meta;align-self:end;width:100%;margin:0 0 8px;}
+  #vybe-fullplayer .vfp-meta b{font-size:clamp(25px,3vw,38px);}
+  #vybe-fullplayer .vfp-meta small{font-size:15px;}
+  #vybe-fullplayer .vfp-progress{grid-area:progress;width:100%;margin:0;}
+  #vybe-fullplayer .vfp-controls{grid-area:controls;width:100%;margin:0;gap:clamp(28px,4vw,54px);}
+  #vybe-fullplayer .vfp-controls .main-play{width:70px;height:70px;}
+  #vybe-fullplayer .vfp-bottom{grid-area:bottom;width:100%;margin:0;padding-top:10px;}
+  #vybe-fullplayer:before{top:0;left:50%;right:0;border:0;border-left:1px solid var(--v3-line);border-radius:0;background:color-mix(in srgb,var(--s1) 72%,transparent);box-shadow:none;}
+  html[data-claro="1"] #vybe-fullplayer:before{background:rgba(255,255,255,.58);}
+}
+
+@media(prefers-reduced-motion:reduce){
+  #vybe-fullplayer .vfp-art,#vybe-fullplayer button{transition:none!important;animation:none!important;}
+}

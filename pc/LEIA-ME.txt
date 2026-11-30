@@ -1,0 +1,74 @@
+VYBE PARA PC (Windows)
+
+O que e isto
+  O mesmo backend Python e o mesmo painel do aplicativo Android, rodando como
+  programa de PC. O painel abre no navegador (Chrome, Edge, Firefox) e o audio
+  toca nele.
+
+VERSAO PRONTA (sem instalar nada)
+  Baixe VYBE-1.8.3.exe na pagina de releases do GitHub: e um arquivo unico, com
+  Python e dependencias embutidos. Se preferir compilar na sua maquina, rode
+  compilar-exe.bat (precisa de Python instalado uma vez). Ele ja vem com Python e todas as dependencias embutidas: depois de
+  compilado, basta dar duplo clique. Na primeira execucao o Windows pode avisar
+  "O Windows protegeu o seu PC" porque o arquivo nao tem assinatura digital:
+  clique em "Mais informacoes" e depois em "Executar assim mesmo".
+  A janela preta do console precisa ficar aberta: e ela que mantem o VYBE
+  rodando. O navegador abre sozinho em http://127.0.0.1:8000
+
+CONTA VYBE (a mesma do celular)
+  No proprio PC o login e o mesmo do aplicativo: e-mail, senha e - para criar
+  conta - o codigo de convite. A conta e a mesma nos dois lugares: convites
+  gerados no celular valem no PC, e playlists/favoritos sincronizam.
+  O token fica em %LOCALAPPDATA%\VYBE\conta.json, com permissao so do seu
+  usuario. Em "Mais > Sistema > Convites de acesso" o administrador gera e
+  apaga codigos (inclusive os ja usados).
+  Quem abrir o painel de outro aparelho da rede (--rede, iPhone/tablet) continua
+  no login local do PC, que pede o codigo BOT_CONVITE.
+
+VERSAO DESTE PACOTE
+  1.8.3 (versionCode 45). O backend e o painel sao os mesmos do celular: traz
+  "Descobertas" (recomendacoes fora da biblioteca), o filtro de duplicados, a
+  resolucao real pelo yt-dlp, o campo "Configuracoes > Conta > Nome de exibicao"
+  e o pyee 11.1.0 (o 12+ quebra o TikTokLive).
+  Novidades 1.8.3: conta VYBE (e-mail + codigo de convite) e convites
+  sincronizados com o celular; tema padrao preto/cinza com destaque verde;
+  "Apagar usados" nos convites.
+  Novidades 1.7.6: "Mais > Importar musicas" ganhou o card "Importar do Spotify
+  (link)": cole o link da playlist publica, o VYBE cria a playlist nova com as
+  musicas que encontrar e ja abre ela.
+  Novidades 1.7.5: playlist do Spotify por link (importar), exportar playlist
+  com links do Spotify, busca na internet dentro de "Adicionar musicas" e nomes
+  longos truncados nos cartoes da biblioteca.
+  O VYBE.exe antigo (1.5.4) que voce tiver guardado nao tem essas funcoes.
+
+Como usar a partir do codigo (sem compilar)
+  1. Instale Python 3.10+ (recomendado 3.11) de python.org, marcando
+     "Add python.exe to PATH".
+  2. Clique com o botao direito em iniciar-vybe.bat > Executar como administrador
+     (nao precisa de administrador, basta duplo clique).
+  3. Na primeira vez ele cria .venv e instala as dependencias (leva alguns minutos).
+  4. O navegador abre em http://127.0.0.1:8000
+
+Onde ficam os arquivos
+  %LOCALAPPDATA%\VYBE
+  Para usar outra pasta: defina VYBE_DATA_DIR antes de iniciar.
+  Porta diferente: iniciar-vybe.bat --porta 8100
+
+Como gerar o VYBE.exe
+  1. Rode iniciar-vybe.bat uma vez (cria o ambiente).
+  2. Rode compilar-exe.bat.
+  3. O executavel fica em dist\VYBE\VYBE.exe (copie a pasta inteira).
+
+O que muda em relacao ao Android
+  - Nao ha notificacao de primeiro plano nem servico em segundo plano: o VYBE
+    roda enquanto esta janela do console estiver aberta.
+  - Downloads usam a pasta %LOCALAPPDATA%\VYBE\downloads e o botao "baixar"
+    salva pelo navegador (o painel ganhou esse fallback).
+  - A integracao com a biblioteca de musicas do Android (MediaStore) nao existe
+    no PC; o audio toca no navegador, como no celular.
+  - Recursos que dependem de Java/Kotlin do app (login por biometria, widget,
+    notificacoes) nao estao nesta versao.
+
+Requisitos
+  Windows 10/11, Python 3.10+, conexao com a internet.
+  TikTokLive, yt-dlp, FastAPI, uvicorn e httpx sao instalados pelo .bat.

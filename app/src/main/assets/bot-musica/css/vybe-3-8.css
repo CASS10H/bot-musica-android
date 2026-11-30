@@ -1,0 +1,57 @@
+/* VYBE 3.8 — motion system, interaction feedback and finishing pass */
+:root{
+ --vybe-ease:cubic-bezier(.2,.75,.25,1);
+ --vybe-fast:150ms;
+ --vybe-mid:230ms;
+}
+html{scroll-behavior:smooth;scrollbar-color:var(--s3) transparent;scrollbar-width:thin}
+::selection{background:color-mix(in srgb,var(--ac) 32%,transparent);color:var(--tx)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+button,a,[role="button"],input,select,textarea{
+ -webkit-tap-highlight-color:transparent;
+}
+button,a,[role="button"]{
+ transition:background-color var(--vybe-fast) var(--vybe-ease),
+ color var(--vybe-fast) var(--vybe-ease),
+ border-color var(--vybe-fast) var(--vybe-ease),
+ box-shadow var(--vybe-fast) var(--vybe-ease),
+ transform var(--vybe-fast) var(--vybe-ease),
+ opacity var(--vybe-fast) var(--vybe-ease);
+}
+button:active,[role="button"]:active{transform:scale(.975)}
+button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed;opacity:.48;transform:none}
+input,select,textarea{
+ transition:border-color var(--vybe-fast) var(--vybe-ease),
+ box-shadow var(--vybe-fast) var(--vybe-ease),
+ background-color var(--vybe-fast) var(--vybe-ease);
+}
+input:focus,select:focus,textarea:focus{
+ border-color:var(--ac);
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 13%,transparent);
+ outline:0;
+}
+img{height:auto}
+button img,[role="button"] img{pointer-events:none}
+main,section,.view,.tab-content{overscroll-behavior-y:contain}
+@media(hover:hover) and (pointer:fine){
+ button:not(:disabled):hover,[role="button"]:not([aria-disabled="true"]):hover{filter:brightness(1.07)}
+ a:hover{text-decoration-color:var(--ac)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .mc,.pc,.playlist-card,.artist-card,.album-card,.post,.profile-card,.more-item{
+  transition:transform var(--vybe-mid) var(--vybe-ease),
+  border-color var(--vybe-mid) var(--vybe-ease),
+  background-color var(--vybe-mid) var(--vybe-ease),
+  box-shadow var(--vybe-mid) var(--vybe-ease);
+ }
+ .mc:active,.pc:active,.playlist-card:active,.artist-card:active,.album-card:active{transform:scale(.985)}
+ .vybe-mini-player{transition:background-color var(--vybe-mid) var(--vybe-ease),box-shadow var(--vybe-mid) var(--vybe-ease)}
+}
+@media(max-width:520px){
+ button,.tabs button,.more-item{touch-action:manipulation}
+ input,select,textarea{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

@@ -1,0 +1,46 @@
+/* VYBE 3.6 — Configurações, preferências e temas
+   Camada visual aditiva. Preserva IDs, controles, eventos e contratos existentes. */
+#tab-cfg{--cfg-gap:clamp(13px,2.2vw,19px);}
+#tab-cfg>.card{position:relative;margin:0 0 var(--cfg-gap);padding:clamp(16px,2.8vw,23px);border:1px solid var(--v3-line);border-radius:20px;background:linear-gradient(150deg,color-mix(in srgb,var(--s2) 72%,var(--s1)),var(--s1) 72%);box-shadow:0 8px 26px rgba(0,0,0,.055);}
+#tab-cfg>.card:last-child{margin-bottom:8px}
+#tab-cfg .gp{display:flex;align-items:center;gap:11px;margin:0 0 9px}
+#tab-cfg .gp>.ic{width:19px;height:19px;color:var(--ac);flex:0 0 auto}
+#tab-cfg .gp h2{margin:0;font-size:clamp(16px,2.4vw,19px);font-weight:850;letter-spacing:-.035em}
+#tab-cfg .gd{max-width:68ch;margin:0 0 16px;color:var(--mu);font-size:12px;line-height:1.65}
+#tab-cfg label:not(.sw){display:block;margin:14px 0 7px;color:var(--mu);font-size:11px;font-weight:760;letter-spacing:.015em}
+#tab-cfg input:not([type=checkbox]):not([type=range]),#tab-cfg select,#tab-cfg textarea{width:100%;min-height:47px;padding:0 13px;border:1px solid var(--v3-line)!important;border-radius:13px;background:var(--bg)!important;color:var(--tx);font:inherit;font-size:13px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
+#tab-cfg textarea{min-height:100px;padding:12px;resize:vertical}
+#tab-cfg input:focus-visible,#tab-cfg select:focus-visible,#tab-cfg textarea:focus-visible{border-color:var(--ac)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 15%,transparent)}
+#tab-cfg select{appearance:auto;cursor:pointer}
+#tab-cfg .row{align-items:center;flex-wrap:wrap;gap:10px}
+#tab-cfg button{transition:transform .16s,border-color .16s,background .16s,filter .16s}
+#tab-cfg button:active{transform:scale(.98)}
+#tab-cfg button:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+#tab-cfg .row>button,#tab-cfg .cfg-atalho-btn{min-height:43px;border-radius:12px;font-weight:780}
+#tab-cfg .cfg-atalho-btn{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--v3-line);background:var(--bg);text-align:left}
+#tab-cfg .cfg-atalho-btn>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+#tab-cfg .cfg-atalho-btn small{color:var(--mu)}
+#tab-cfg .cfg-atalho-av{width:42px;height:42px;flex:0 0 auto;border-radius:50%;overflow:hidden;background:var(--s2)}
+#tab-cfg .sw{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;margin:5px 0!important;padding:9px 0;border-bottom:1px solid var(--v3-line);color:var(--tx)!important;font-size:12px!important;font-weight:680!important;letter-spacing:0!important}
+#tab-cfg .sw:last-of-type{border-bottom:0}
+#tab-cfg .sw input[type=checkbox]{appearance:none;position:relative;width:43px;height:25px;flex:0 0 43px;margin:0;border:1px solid var(--v3-line);border-radius:999px;background:var(--s2);cursor:pointer;transition:background .2s,border-color .2s}
+#tab-cfg .sw input[type=checkbox]:before{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--mu);transition:transform .2s,background .2s}
+#tab-cfg .sw input[type=checkbox]:checked{border-color:var(--ac);background:var(--ac)}
+#tab-cfg .sw input[type=checkbox]:checked:before{transform:translateX(18px);background:var(--onac,#fff)}
+#tab-cfg .sw input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+#tab-cfg .vol{display:flex;align-items:center;gap:12px;min-height:50px;margin:12px 0;padding:9px 12px;border:1px solid var(--v3-line);border-radius:13px;background:var(--bg)}
+#tab-cfg .vol>.ic{color:var(--ac);flex:0 0 auto}
+#tab-cfg input[type=range]{width:100%;min-width:0;accent-color:var(--ac)}
+#tab-cfg .vol small{color:var(--mu);font-variant-numeric:tabular-nums}
+#tab-cfg .h3{margin:20px 0 8px;font-size:12px;font-weight:820;letter-spacing:.02em}
+#tab-cfg .ap-nav{display:grid;gap:7px}
+#tab-cfg .ap-nav>*{min-height:43px;border:1px solid var(--v3-line);border-radius:12px;background:var(--bg)}
+#tab-cfg #ap_reset{min-height:42px;padding:0 13px;border:1px solid var(--v3-line);border-radius:12px;background:var(--s2);font-weight:760}
+#tab-cfg #ap_st,#tab-cfg #nome_st{font-size:11px;font-weight:700}
+#tab-cfg .live-setting{border-color:color-mix(in srgb,var(--ac) 28%,var(--v3-line));background:linear-gradient(145deg,color-mix(in srgb,var(--ac) 8%,var(--s1)),var(--s1) 70%)}
+#tab-cfg .live-setting .gp>.ic{color:var(--ac)}
+#tab-cfg .cfg-intro .gd{margin-top:4px}
+#tab-cfg .cfg-intro .vol{margin-top:14px}
+@media(min-width:760px){#tab-cfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--cfg-gap)}#tab-cfg>.card{margin:0;min-width:0}#tab-cfg>#aparencia-card{grid-row:span 2}#tab-cfg>.live-setting{grid-column:1/-1}}
+@media(max-width:390px){#tab-cfg>.card{padding:14px;border-radius:16px}#tab-cfg .gd{font-size:11px}#tab-cfg .sw{font-size:11px!important}}
+@media(prefers-reduced-motion:reduce){#tab-cfg *,#tab-cfg *:before,#tab-cfg *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

@@ -1,0 +1,625 @@
+
+## Recomendador (1.6.7+)
+- Lógica isolada em `app/src/main/python/recomendador.py` (sem FastAPI, testável com
+  sqlite3 em memória): `registrar()`, `recomendar()`, `escolher_autoplay()`.
+- Sinais ficam na tabela `eventos` (criada em `_migrar` via `garantir_schema`), com
+  decaimento de meia-vida 21 dias; eventos com mais de 180 dias são podados.
+- Ganchos em `bot.py`: `play` (`loop_player`), `pulou` (`Sessao.pular`), `fim`
+  (`/api/terminou`), `favor`/`desfavor` (`/api/fav`), `pediu` (`enfileirar`).
+- Testes: `python -m unittest tests.test_recomendador` (banco em memória, sem app).
+
+## Descobertas fora da biblioteca (1.6.9+)
+- `catalogo.py` fala com o Deezer público (já era usado): `faixas_do_artista()` e
+  `artistas_relacionados()` geram candidatos; nada toca até ser resolvido.
+- `recomendador.descobertas()` é puro (sqlite) e ranqueia candidatos: afinidade +
+  vínculo (artista seu × parecido) + novidade + popularidade − saturação.
+- `POST /api/tocar` exige a faixa em `faixas`; para id novo (descoberta) use
+  `POST /api/add`, que resolve o vídeo e cria a linha em `biblioteca`.
+
+## Atualização 1.7.2
+- Ícone comum agora é a arte inteira reduzida (glifo 62,5%, antes 81,8%); redondo 60%, adaptativo 55%.
+- `perfil.py` + `POST /api/perfil/nome`: renomear o próprio perfil (409 se repetido); campo em Configurações → Conta.
+- `pyee==11.1.0` fixado (pyee 12+ quebra o import do TikTokLive).
+- `pc/requirements-pc.txt` para instalar as dependências no PC.
+- 1.7.3: glifo adaptativo/temático em 40% do canvas (o launcher recorta para 72/108dp); redondo 55%.
+- PWA (iPhone): painel.html tem manifest/apple-touch-icon; bot.py serve /manifest.webmanifest e /icons/*.png a partir da pasta do painel; `pc/vybe_pc.py --rede` escuta 0.0.0.0 e imprime o IP local. Ícones PWA gerados por tools/gerar-icone.py em assets/bot-musica/icons/.
+- Exe Windows: compilado no Linux via Wine 10 + Python 3.11.9 embeddable em ~/.wine-vybe + PyInstaller (pc/VYBE.spec). O ambiente reseta e leva Wine junto: `sudo apt-get update && sudo apt-get install -y --no-install-recommends wine64` antes de recompilar.
+
+## Build 1.7.5+ (ambiente reseta, refazer o setup)
+- JDK: `sudo apt-get install -y openjdk-21-jdk-headless unzip` (Gradle 8.11.1 roda no Java 21).
+- Python de build do Chaquopy: `uv python install 3.11` e exportar
+  `VYBE_BUILD_PYTHON=$(uv python find 3.11)`; sem isso o build falha em
+  `installReleasePythonRequirements`.
+- `./gradlew assembleRelease` (release assinado com a chave de debug; instalável).
+- Publicação: copiar para `/workspace/public/APKs/` e subir o servidor estático
+  `cd /workspace/public && python3 -m http.server 12001 --bind 0.0.0.0`
+  (URL https://work-2-.../APKs/<arquivo>).
+- Exe Windows: wine64 (symlink `/usr/lib/wine/wine64` -> `wine`), prefixo `~/.wine-vybe`,
+  Python 3.11.9 embeddable em `drive_c/py311` (`import site` no `python311._pth`),
+  `get-pip.py`, `pip install -r pc/requirements-pc.txt pyinstaller`, depois
+  `wine python.exe -m PyInstaller --noconfirm --clean VYBE.spec` em `pc/`.
+  Teste rápido: `VYBE.exe --porta 8901 --sem-navegador` e `curl 127.0.0.1:8901/`.
+- Não empacotar lixo Python: manter `app/src/main/python` sem `__pycache__`,
+  `.pytest_cache`, `dados.db`, `downloads/` e `tmp_downloads/` antes de compilar.
+
+## Playlists 1.7.5
+- Importar playlist do Spotify por link: `POST /api/spotify/playlist` (limite 60 faixas,
+  `spotify_lookup.playlist`), formulário `pl_spotify_form` no painel.
+- Exportar playlist: `exportarLinksSpotify()` gera `Título - Artista<TAB>https://open.spotify.com/search/<...>`.
+- Adicionar faixa externa: `POST /api/playlists/{id}/tracks/externo` (idempotente, `ja_existe`).
+- SpotDL segue no backend, mas o card de UI (`#spotdl-identify-card`) e o toggle
+  `#spotdl-auto` ficam `hidden`.
+
+## Onde ficam as importações do Spotify (1.7.6)
+- `Mais > Importar músicas` tem o card **"Importar do Spotify (link)"**
+  (`#imp_spotify_link`, `#imp_spotify_nome`, `#bimp_spotify`): cria playlist nova
+  (`POST /api/playlists`) e preenche via `/api/buscar` + `/tracks/externo`.
+- Dentro de uma playlist, `⋮ > Adicionar músicas do Spotify (link)` adiciona à
+  playlist aberta (`#pl_spotify_form`).
+- Helpers compartilhados: `lerPlaylistSpotify`, `adicionarFaixasDoSpotify`,
+  `resumoImportacao` — use-os em vez de duplicar o laço.
+- Teste local do painel: `BOT_DATA_DIR=/tmp/vdadosX BOT_LOCAL_ANDROID=1 python bot.py`
+  (a porta vem de `VYBE_PORT`, `--porta` é ignorado; padrão 8000) e copie
+  `app/src/main/assets/bot-musica/*` para `BOT_DATA_DIR` depois de editar o HTML.
+
+## Aparência 1.8.0 (painel.html)
+- Card `#aparencia-card` em Configurações: `#ap_tema`, `#ap_fonte`, `#ap_icones`, `#ap_anim`,
+  `#ap_player`, `#ap_nav` (ordem da barra) e `#ap_reset`. Tudo em localStorage
+  (`vybe_tema|fonte|icones|anim|player|nav`) e aplicado por `aplicarAparencia()` /
+  `aplicarNav()` no init (linha ~3209). Não duplicar listeners: o laço em
+  `Object.keys(APARENCIA)` já salva em `change`.
+- `aplicarAparencia()` põe `data-tema/fonte/icones/anim` no `<html>` e a classe
+  `estilo-<player>` no `#vybe-fullplayer` (capa/compacto/vinil/minimal).
+- Fila de reprodução vive só no player (`#vfp-fila-box` > `#fila`); a Início não tem
+  mais fila. `#vfp-queue` só faz `scrollIntoView`. `.vfp-fila .fila-band` fica oculta.
+- Chat e Overlays são recursos de live: `[data-live]` no menu Mais + guarda em
+  `navigateTab()` (`if (!liveMode && (tab === 'chat' || tab === 'ov')) tab = 'fila'`).
+
+## Wikimedia Commons sem verificação de origem (1.8.0)
+- `audio_providers._normalize` aceita qualquer host/URL devolvida pela API; restam
+  MIME de áudio, extensão, tamanho e licença CC0/CC BY/CC BY-SA + atribuição.
+- `download()` não foi alterado (`follow_redirects=False`): sem a checagem de host, um 302
+  volta sem corpo e falha como "arquivo inválido".
+- Testes: `tests/test_authorized_downloads.py` (`test_rejects_non_audio_but_accepts_any_download_host`);
+  rodar com `python -m unittest tests.test_authorized_downloads` num venv com `httpx`.
+
+## Publicação de release (1.8.0)
+- `ferramentas/publicar.py --versao X --code N --enviar --notas ...` gera o
+  `versoes.json` a partir de `/workspace/public/APKs` e cria/atualiza o release
+  `vX` no GitHub, anexando APK, `.sha256` e o manifesto (que é o que o app lê em
+  `releases/latest/download/versoes.json`).
+- O `GITHUB_TOKEN` da sessão é token de GitHub App sem *Releases: write*
+  (`403 Resource not accessible by integration`). Precisa de PAT fine-grained com
+  *Contents: Read and write* neste repo.
+- O script anexa `VYBE.exe` se ele existir na pasta: tirar o exe antigo antes de
+  publicar uma versão nova, senão ele vai junto com a tag errada.
+- Rodar com um Python que tenha `httpx` (ex.: venv em `/tmp/vybe-venv`).
+
+## 1.9.0 — fundação (versionCode 48)
+- `version.json` na raiz é a **fonte única** de versão: `app/build.gradle` lê com
+  `JsonSlurper`, `pc/vybe_pc.py` (`_versao_local()`) e `ferramentas/publicar.py`
+  (`versao_do_projeto()`, `--versao/--code` agora são opcionais) usam o mesmo
+  arquivo. Ao subir de versão, edite só ele.
+- CI tem o job `testes` (roda a suíte inteira com `unittest`) e o build só começa
+  com `needs: testes`; `node --check` cobre `assets/bot-musica/js/*.js`.
+- Banco: `migracoes.py` com `PRAGMA user_version` e passos numerados
+  (`PASSOS`); `bot.py` chama `migracoes.aplicar(db, extra=recomendador.garantir_schema)`.
+  Novo esquema = novo passo no fim da tupla (nunca editar passo já publicado).
+- Painel modular: `assets/bot-musica/css/painel.css` e `js/painel.js`, servidos
+  por `/css/{nome}` e `/js/{nome}` (o `bot.py` responde com `no-store`). O
+  `<script id="TikMusicFilesFallback">` continua inline porque precisa rodar
+  depois do `painel.js`. Teste JS lê o `.js`, não o HTML.
+- Diagnóstico: `GET /api/diagnostico` e `/api/diagnostico/log` (texto p/ suporte);
+  UI em Mais › Diagnóstico (`#bdiag`/`#diag`). `bot.py` mantém `ERROS` (deque) via
+  `registrar_erro()` e um `@app.exception_handler(Exception)` que devolve 500 em JSON.
+- `atualizacoes.versao_instalada()` decide a plataforma por `BOT_LOCAL_ANDROID`,
+  não por `os.name` (PC roda em Linux/macOS também).
+
+## 1.9.2 — falhas da fila visíveis e pasta de downloads conferida (versionCode 50)
+- Faixa que não toca não some mais em silêncio: `Sessao.registrar_falha(item, motivo)`
+  guarda em `nao_tocadas` (máx. 20, sem duplicar o mesmo id) e publica em
+  `/api/estado` (`nao_tocadas`). A bandeja mostra o aviso `#ftray-falhas` com
+  "Tentar de novo" (`POST /api/fila/retentar {"id"?}`, devolve ao topo da fila sem
+  duplicar o que já está lá) e "Descartar" (`POST /api/fila/descartar`).
+  No modo offline o motivo é "modo offline", não "não foi possível baixar".
+- `Sessao.disponibilidade()` usa `vids_baixados()` (cache de 5 s sobre
+  `APP_DOWNLOADS_DIR/*.json`) e publica `disponivel_offline`, `fila_offline` e
+  `fila_baixada`; a bandeja marca com o selo "offline" o que toca sem internet.
+- `GET /api/downloads/integridade` → `varre_downloads()`: separa íntegros de
+  `sem_audio` (json sem áudio), `sem_metadado` (áudio sem `<id>.json`),
+  `parcial` (`.part`) e `uid_orfao`. `POST /api/downloads/limpar` apaga só esses
+  restos e devolve bytes liberados — download íntegro nunca é tocado.
+  A aba Downloads ganhou "Verificar" e o botão "Limpar restos".
+- O cache de `vids_baixados()` é invalidado ao apagar download(s) e ao limpar restos;
+  sem isso o painel seguiria marcando como baixada o que já saiu do disco.
+- Testes: `tests/test_fila_resiliente.py` (falhas, retentar/descartar, varredura e
+  limpeza) e `tests/test_falhas_js.py` (texto do aviso e selo "offline" no Node).
+
+## 1.9.1 — player e fila persistentes (versionCode 49)
+- Fila e faixa atual vivem em `estado_player` (passo 2 de `migracoes.py`), uma linha
+  por usuário: `atual`/`fila` em JSON, `pos`, `tocando`, `pausado`, `velocidade`.
+  `Sessao._carregar_player()` recoloca a faixa no topo da fila e guarda
+  `_retomar_pos`/`_retomar_id`; `loop_player` reinicia nessa posição e publica
+  `pos_seq` no `/api/estado` — o painel busca o segundo com `au.currentTime`
+  (ou `VybePlayer.buscar` no player nativo). `Sessao.salvar_player()` grava nas
+  trocas de fila (forçado) e no `/api/posicao` (no máximo a cada 5 s).
+- Reordenar: `POST /api/fila/mover {"de","para"}` (`/api/fila/reordenar` é alias).
+  Na bandeja, arrastar usa Pointer Events (`pointerdown/move/up` + `setPointerCapture`)
+  e `linhaSobPonto()` decide o alvo; o toque simples continua priorizando a faixa.
+- Soneca: `POST /api/soneca {"min"}` — `0` desliga, `<0` pausa no fim da faixa,
+  `>0` agenda `_dormir()` (tarefa asyncio). `pausa()` com o player parado e fila
+  cheia volta a andar a fila (o botão de play não fica morto).
+- Velocidade: `POST /api/velocidade {"v"}` (0,5×–2×), salva em `cfg["velocidade"]`;
+  painel aplica em `au.playbackRate` e em `VybePlayer.velocidade()` (ExoPlayer),
+  que reaplica `PlayerHub.velocidade` a cada faixa.
+- Equalizador: `Equalizador` (Player.kt) abre `android.media.audiofx.Equalizer` na
+  `audioSessionId` do ExoPlayer e expõe os presets do aparelho por
+  `VybePlayer.equalizadores()`/`equalizador(nome)`; a escolha fica em
+  `localStorage.vybe_eq` (é do aparelho, não da conta). No PC a seção não aparece.
+- Metadados para Android Auto/Wear: `setMediaType(MUSIC)`, `setAlbumArtist`,
+  `setIsPlayable(true)`, `setIsBrowsable(false)`. A fila nativa (browse) segue fora
+  de escopo: a timeline do ExoPlayer tem uma faixa só e quem manda é o Python.
+- Testes: `tests/test_player_persistente.py` (restauração, mover, velocidade,
+  soneca, estado) e `tests/test_fila_arrastar_js.py` (geometria do arrasto e
+  contagem da soneca no Node).
+
+## PC em pausa (1.8.5+)
+- Foco é só o app Android. Nada de build de PC (wine/PyInstaller) nem de
+  `VYBE.exe`/`VYBE-*-PC*.zip` nas releases; `pc/vybe_pc.py` continua no repo
+  apenas como harness de QA da UI (`python pc/vybe_pc.py --porta 8123`).
+- `ferramentas/publicar.py` anexa só APK + `.sha256` + `versoes.json`; os
+  artefatos de PC só entram com `--com-pc`.
+- O exe antigo que ficava em `/workspace/public/APKs/VYBE.exe` foi movido para
+  `/workspace/pc-pausado/` para não ir junto numa release por engano.
+
+## Versão instalada (canal de atualização)
+- O Kotlin grava `versao.json` em `filesDir/bot-musica` (o `BOT_DATA_DIR` do Python),
+  via `Atualizador.gravarVersao()` chamado em `MainActivity.onCreate`.
+- `atualizacoes.versao_instalada()` procura em `BASE`, `BASE.parent` e
+  `BASE/bot-musica`; se nada existir cai em `VYBE_APP_VERSION`/`VYBE_APP_CODE`
+  (usados só na versão PC).
+- `GET /api/atualizacao?forcar=1` ignora o cache de 600 s do manifesto — é o que o
+  botão "Verificar de novo" usa.
+- Testes: `python -m unittest tests.test_atualizacoes` (em `app/src/main/python`).
+
+## Design system (1.8.1)
+- Padrão (tema `escuro`, sem atributo): base preta/cinza `--bg:#000`, `--base:#121212`,
+  superfícies `--s1/#181818`, `--s2/#1f1f1f`, `--s3/#242424`, texto `--mu:#b3b3b3`,
+  raio `--r:8px`, `--r-sm:4px`. Acento padrão **Verde Spotify** `#1ed760`.
+- Tema **Roxo profundo** (`html[data-tema="roxo"]`) e acento **Coral VYBE** (`#ff2e4d`,
+  `PALETTES.coral`) são opções em Configurações → Aparência, nunca o padrão.
+- Cada paleta define `ac/ac2/ok/onac/acglow`; `onac` é a cor do texto sobre o acento e
+  `acglow` o brilho. O logo `.mark` usa `linear-gradient(var(--ac2),var(--ac))` + `onac`.
+- `R.color.tikmusic_bg` (`#000000`) é o fundo do WebView — mantenha igual ao `--bg` padrão.
+- Aba **Sistema** (`#tab-sis`, rota `#sis`, item do hub "Mais"): Atualizações,
+  Armazenamento, Convites de acesso e Sobre. Configurações (`#cfg`) ficou com Conta,
+  Aparência, Preferências, Live/Pedidos/Moderação.
+- Convites: `TikMusicAuth.listarConvites()`, `apagarConvite(codigo)` (apaga livre,
+  expirado ou usado) e `apagarConvitesUsados()` (DELETE `usado_em=not.is.null`, devolve
+  `apagados`). A lixeira aparece em todos os itens e "Apagar usados (N)" confirma em
+  dois toques (6 s para o segundo toque).
+- Testar JS do painel sem aparelho: extraia o trecho de `painel.html` entre
+  `async function baixarManual(` e `async function baixarAutomatico(` para um arquivo
+  e rode com `node` + `vm.createContext` stubbando `api`, `toast`, `dlInfo`,
+  `window.TikMusicFiles` e `window.tmArquivoEvento`. Foi assim que apareceu o bug do
+  download de playlist (`baixarManual(null, ...)` -> `null.closest`). Lembre que no
+  navegador `window` é o global; no contexto do `vm` é preciso expor `TikMusicFiles`
+  também como global.
+- Publicar release: o `GITHUB_TOKEN` da sessao e token de integracao e da
+  `403 Resource not accessible by integration` em `POST /releases`; `GH_PAT`/
+  `GH_ADMIN` nao existem mais no container. Peça ao usuario um PAT com
+  *Contents: read and write* e use `GH_TOKEN=<pat> gh release create ...`.
+- Assinatura do APK: o container e recriado a cada sessao e NAO tem java,
+  unzip nem Python 3.11. Provisione antes de buildar:
+  `curl -sL -o /tmp/jdk.tgz https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse`
+  + `tar -xzf` em /workspace/tools, Python 3.11 portatil do
+  astral-sh/python-build-standalone (`cpython-3.11*x86_64-unknown-linux-gnu-install_only.tar.gz`),
+  Gradle 8.11.1 em ~/.cache/tikmusic-gradle/gradle-8.11.1 (extraia o zip com
+  `python3 -c "import zipfile; zipfile.ZipFile(...).extractall(...)"` + `chmod +x bin/gradle`),
+  e rode com `JAVA_HOME=... ANDROID_HOME=/workspace/android-sdk
+  VYBE_BUILD_PYTHON=/workspace/tools/py311/bin/python3.11 ./gradlew assembleRelease`.
+  Depois confira: `apksigner verify --print-certs` deve mostrar o SHA-256
+  73:8F:F8:93:E6:7C:A5:96:14:6A:DC:38:85:5E:3C:C4:79:A0:66:F4:2F:86:CD:FB:04:EF:0F:73:43:D4:1D:0E
+  (chave fixa em `.chaves/`). Cada build ate a 1.8.3 saiu com uma chave de
+  depuracao diferente e por isso o Android recusava instalar por cima.
+- Build do VYBE.exe (Linux + Wine): `WINEPREFIX=/home/openhands/.wine-vybe
+  WINEDEBUG=-all /usr/lib/wine/wine64 'C:\py311\python.exe' -m PyInstaller
+  --noconfirm --clean VYBE.spec` rodando dentro de `pc/` (o `/usr/local/bin/wine`
+  do container esta quebrado; use o loader `/usr/lib/wine/wine64`). O prefixo ja
+  tem Python 3.11.9 + dependencias + PyInstaller. Saida: `pc/dist/VYBE.exe`
+  (PE32+ x86-64, ~26 MB, onefile). Teste: `VYBE_DATA_DIR='Z:\tmp\x' VYBE_PORT=8220
+  wine64 pc/dist/VYBE.exe --sem-navegador` e confira `/api/conta/sessao`.
+- Conta no PC: `conta_supabase.py` faz o papel do `TikMusicAuth` (Supabase Auth +
+  tabela `convites`). O `pc/vybe_pc.py` injeta a ponte JS `window.TikMusicAuth`
+  na copia do painel (`injetar_conta_pc`, XHR sincrono, marcador
+  `<!-- vybe-conta-pc -->`), e as rotas `/api/conta/*` do `bot.py` atendem essas
+  chamadas. Sessao em `BASE/conta.json` (0600); rotas recusam quem nao vem de
+  127.0.0.1/::1 porque o token e desta maquina. Cadastro sempre passa pela Edge
+  Function `register-with-invite`: o codigo de convite e validado no servidor.
+- RLS manda no DELETE: linha barrada pela política volta como `200 []`, não como erro.
+  Por isso `apagarConvite` confere `linhas(resposta)` e o JS trata `apagados == 0` como
+  falha. A política `convites_admin_delete` **não** pode ter `and usado_em is null`. 
+
+## 1.8.5 — recuperação de senha, logout na aba "Mais" e robustez
+- Recuperação de senha: `POST /api/conta/recuperar` e `POST /api/conta/redefinir`
+  (`conta_supabase.Conta.recuperar/redefinir`, token via `/auth/v1/verify` +
+  `PUT /auth/v1/user`). Ponte nativa: `TikMusicAuth.recuperarSenha/redefinirSenha`
+  (Android) e shim do PC. UI: cartão `#recuperar` aberto por `#rec_abrir`.
+  Nenhuma sessão é gravada ao redefinir — a pessoa faz login depois.
+- Resposta de erro do backend é `{"erro": "..."}` (sem `ok`), então no painel use
+  `contaFalhou(r)`; checar só `r.ok === false` fazia a UI seguir como sucesso.
+- Logout saiu do cabeçalho e virou item de `.more-grid` na aba "Mais" (id `bsair`
+  mantido; o handler delegado cai em `b.id === 'bsair'` porque o botão não tem `data-tab`).
+- Porta do backend é dinâmica (`ServidorLocal`): `MainActivity`, `BotService` e
+  `PlaybackService` chamam `ServidorLocal.carregar(context)` antes de montar URLs.
+- SQLite: uma conexão única serializada por `_ConexaoTravada` (rotas, threads de
+  sessão e atualizador compartilham a mesma conexão).
+- `/dl/{token}` marca o dono do arquivo; a lista de downloads só mostra os do usuário.
+- Build neste ambiente: não há `gradle/wrapper`, então baixar a distribuição
+  (`curl -sSLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip`,
+  extrair com `python3 -m zipfile`) e rodar
+  `JAVA_HOME=/workspace/tools/jdk-21.0.13.1+2 ANDROID_HOME=/workspace/android-sdk VYBE_BUILD_PYTHON=/workspace/tools/py311/bin/python /tmp/gradle-8.11.1/bin/gradle assembleRelease --no-daemon`
+  (rodar em background, o build passa de 10 min na primeira vez).
+- QA da UI sem aparelho: `python pc/vybe_pc.py --porta 8123` e abrir no navegador.
+- Testes: `python -m unittest tests.test_*` a partir de `app/src/main/python`;
+  `tests/test_painel_js.py` extrai `baixarManual`/`baixarPlaylistInteira` do painel e
+  roda no Node (pula se não houver `node`).
+
+## 2.0.0 — coleção (versionCode 51)
+- **Espaço usado**: `resumo_espaco(uid)` em `bot.py` soma `downloads` + `faixas.tamanho`
+  (só o que `_pode_ver_download` libera para a conta), agrupa por provedor
+  (`PROVEDORES_ROTULO`), por artista e lista os maiores arquivos.
+  Endpoint `GET /api/downloads/espaco`; card `#downloads-espaco-card` na aba Downloads
+  (barras por provedor, "Mais espaço", `<details>` com os maiores e botão apagar).
+- **Rótulo de provedor**: `_rotulo_provedor(chave)` (SpotDL, Wikimedia Commons,
+  provedor licenciado, Outros) aparece nos cards de download e em `/api/biblioteca`.
+- **Filtros inteligentes** (`/api/biblioteca?filtro=`): `todas`, `historico`, `favoritas`,
+  `mais_tocadas`, `esquecidas`, `nunca_tocadas`, `baixadas`; cada linha traz `baixada`.
+  UI: `.smart-chips` na Biblioteca + título `#library-tracks-title` (mapa `LIB_TITULOS`).
+- **Backup da coleção**: `montar_backup`/`gravar_backup`/`listar_backups`/
+  `restaurar_backup`; snapshots em `pasta_backups(uid)` (uma pasta por conta) e
+  `BACKUP_VERSAO=1`. Restaurar **só completa** o que falta (playlist existente não é
+  recriada, `tocadas` nunca diminui) e playlist de outra conta vira cópia nova.
+  Endpoints `GET /api/backups`, `POST /api/backup`, `POST /api/backup/restaurar`
+  (`{dados: {...}}` ou `{arquivo: "nome.json"}`).
+- **Tempo de escuta**: tabela `escuta(id, uid, vid, quando, segundos)` criada no
+  passo 3 de `migracoes.PASSOS` (VERSAO 3). `registrar_escuta(uid, vid, segundos)` no
+  fim da faixa; `escuta_por_dia(uid)` devolve 7 dias com rótulos `hoje`/`ontem`/data.
+  Endpoint `GET /api/stats/semana`; card "Tempo de escuta" na aba Sistema.
+- **Login local**: `POST /api/entrar` agora cria a sessão em memória
+  (`criar_sessao`) antes de responder — sem isso o cookie não valia nada.
+- **Aba Sistema**: "Backup da coleção" (`#backup-criar`, `#backup-escolher`,
+  `#backup-lista`) e o resumo "Downloads privados do app" (`#downloads-cache-summary`)
+  preenchido por `loadEspaco()`.
+- JS novo em `painel.js`: `loadEspaco`, `loadBackups`, `criarBackup`, `restaurarBackup`,
+  `loadEscuta`; CSS em `.smart-chips`, `.espaco-*`, `.escuta-*`, `.backup-item`.
+- Testes: `tests/test_colecao_20.py` (espaço, filtros, backup, escuta) e
+  `tests/test_espaco_js.py` (render de `loadEspaco`/`loadBackups`/`loadEscuta` no Node).
+- QA no PC: o harness injeta `TikMusicAuth`, então o login do painel exige Supabase.
+  Para ver as telas offline, tirar o bloco `<!-- vybe-conta-pc -->` da cópia do
+  `painel.html` em `$VYBE_DATA_DIR` e entrar com `POST /api/entrar` + cookie `sessao`.
+
+## 2.1.0 — biblioteca organizável e bot mais completo (versionCode 52)
+- **Editar faixa**: `PATCH /api/faixas/{vid}` (`{titulo, artista}`) grava em `faixas` e em
+  `playlist_tracks_local` da conta; título vazio → 400, faixa fora da biblioteca → 404.
+  UI: lápis (`data-pltedit`) em cada linha da playlist abre `#track_edit_form`.
+- **Duplicados**: `POST /api/playlists/{id}/duplicados/remover` mantém a primeira ocorrência
+  de cada (título, artista) e registra as removidas em `playlist_track_deletions` (o sync
+  do Supabase enxerga a remoção). A chave (`_chave_duplicado`) tira acento, caixa e
+  pontuação — sem isso "Café com Leite" e "cafe com leite" passariam como músicas
+  diferentes.
+- **M3U**: `exportarM3U(nome, itens)` no `painel.js` monta `#EXTM3U`, uma linha
+  `#EXTINF:<segundos>,<artista> - <título>` por faixa e a origem (`source_url` ou
+  `vybe:<vid>`); salva via `TikMusicFiles`.
+  Importação de M3U segue igual (`m3uParaTexto`). Menu: `#bpl_menu_export_m3u`,
+  `#bpl_menu_dup`.
+- **Bot**: `!help`/`!ajuda`/`!comandos`, `!pular` (alias de `!skip`), `!favorita`,
+  `!banir @usuário` / `!liberar @usuário` (cfg `banidos`, `_lista_tids` normaliza),
+  `cooldown_pedido` (10 s por pessoa, moderador isento) e `prioridade_presente`
+  (`Sessao.priorizar_por_presente`, chamado no `on_gift`).
+- **CI**: o job `testes` instala `src/main/python/requirements.txt` com
+  `working-directory: app`; é ali que `vendor/protobuf3-to-dict` existe (o Chaquopy também
+  roda o pip a partir de `app/`).
+- **PC**: `pc/VYBE.spec` inclui `version.json` em `datas` para o onefile não cair em
+  "desconhecida" (build de PC continua pausado).
+- Testes: `tests/test_biblioteca_21.py` (edição, duplicados, M3U no Node, comandos do bot).
+
+## 2.2.0 — conta sob controle, gostos explícitos e rádio (versionCode 53)
+- **LGPD**: `GET /api/conta/dados` devolve JSON da conta (ajustes, `montar_backup`,
+  `escuta_por_dia(30)`, `resumo_espaco`). `POST /api/conta/exclusao/pedir` guarda um código
+  de 6 dígitos em `EXCLUSOES[uid] = (codigo, expira)` (10 min) e `DELETE /api/conta/exclusao`
+  confere o código, tenta `_apagar_conta_remota` (Edge Function `delete-account`) e chama
+  `_apagar_dados_conta` (biblioteca, playlists, deleções de sync, eventos, escuta, sessões,
+  backups e downloads com `.uid` da conta). Sem pedido válido → 409; código errado → 400.
+- **Sinais explícitos**: `POST /api/faixas/{vid}/feedback` `{gostei: bool}` grava
+  `favor`/`desfavor` em `eventos` via `recomendador.registrar`; 400 sem `gostei`, 404 para
+  faixa fora da biblioteca.
+- **Rádio**: `GET /api/radio?artista=|vid=&limite=` pega a biblioteca do artista
+  (`biblioteca.tocadas DESC`) e completa com `recomendador.recomendar`, sem repetir
+  `s.fila[:10]` nem a faixa atual.
+- **Estatísticas**: `GET /api/stats/resumo?dias=30` devolve `artistas` e `faixas` (top 5) e
+  o total da janela; o painel mostra em `.stats-tops` dentro do cartão de escuta.
+- **UI**: cartão `#privacidade-card` (baixar/excluir em dois toques, `#dados-codigo`),
+  botões `data-radio` e `data-naogostei` no `cardLib`, funções `iniciarRadio`,
+  `loadStatsResumo`, `baixarTexto`, `baixarMeusDados`, `pedirExclusaoConta`,
+  `confirmarExclusaoConta`.
+- **Nuvem**: `supabase/functions/delete-account/index.ts` apaga só o usuário do JWT
+  (`auth.getUser` + `admin.deleteUser`); exige `on delete cascade` nas FKs para `auth.users`.
+- Testes: `tests/test_conta_22.py` (13) e `tests/test_painel_22.py` (10).
+
+## 2.3.0 — a mesma conta em dois aparelhos (versionCode 54)
+- **Fila**: `FILA_CHAVE = "fila_dispositivos"` dentro de `user_settings.settings` (sem tabela
+  nova). No `/api/supabase/sync`, a fila local é lida **antes** do merge de ajustes
+  (`fila_local_antes`), porque o merge pode substituir `s.cfg` inteiro e esconder qual dos
+  aparelhos tem a fila mais nova. Vence o `atualizado` maior; empate reenvia a local.
+- **Remoto**: `REMOTO_CHAVE = "comando_remoto"` no mesmo JSON. `POST /api/remoto` faz
+  read-modify-write para não apagar ajustes/fila; `GET /api/remoto` executa uma vez e grava
+  `executado`. O aparelho de origem é identificado por `_device_id(uid)` (UUID em
+  `sync_meta`), então quem manda nunca obedece.
+- **Admin**: `GET /api/admin/usuarios` exige `eh_admin(token)`; contagens vêm de
+  `playlists`, `play_history` e `devices` (cada leitura em try/except: RLS negada não
+  derruba a tela). `len(usuarios) <= 1` → `aviso` explicando a política da seção 4.
+- **UI**: `#remoto-card` e `#admin-card` na aba Sistema; polling só com a caixa marcada e
+  com a aba visível (`document.hidden`).
+- Testes: `tests/test_aparelhos_23.py` (dublê de `sb_request` em memória) e
+  `tests/test_painel_23.py` (executa `enviarRemoto` no Node).
+
+## 2.4.0 — sem internet continua funcionando (versionCode 55)
+- **Busca**: `_buscar_local()` roda em SQLite (`faixas JOIN biblioteca`) e é o fallback de
+  `POST /api/buscar`. Atenção: o decorator da rota é `@app.post` — `_buscar_local` não pode
+  ficar embaixo de um `@app.<verbo>` (um `@app.post` órfão registra a função auxiliar e a
+  rota real devolve 422 pedindo query `s`/`termo`).
+- **Status**: `GET /api/offline/status` (`pendentes`, `total_pendente`, `baixadas`, `conta`,
+  `modo_offline`). As tabelas de pendência são as mesmas do sync (`favorite_changes`,
+  `playlist_deletions`, `playlist_track_deletions`).
+- **UI**: `#offline-card` na aba Sistema, `#conexao-aviso` (fora das abas, `position:fixed`)
+  e `vigiarConexao()` no boot. `online` → `mostrarConexao(true)` + sync com atraso de 1,5 s.
+- **Testes**: `tests/test_offline_24.py`, `tests/test_acessibilidade.py` (auditoria de
+  rótulos/nomes acessíveis no HTML; se um campo novo não tiver rótulo, o teste falha) e
+  `tests/test_migracoes.py` com 2.0 → atual e versão futura.
+
+## Menu Mais enxuto: Sistema e Arquivos separados
+- A aba `#tab-sis` (Sistema) ficou só com **Atualizações** (`#update-card`), **Meus dados**
+  (`#privacidade-card`) e dois grupos recolhíveis: `#sis-aparelhos` (`#offline-card`,
+  `#remoto-card`) e `#sis-sobre` (`#vybe-about`). `#sis-admin` (`#admin-card`,
+  `#convites-card`) existe mas nasce oculto.
+- Arquivos e backup ganharam aba própria (`#tab-arq`, item `data-tab="arq"` no menu Mais):
+  Armazenamento, `#backup-card` e `#escuta-card`. Ao abrir, o `navigateTab` chama
+  `loadCache(); loadEspaco(); loadBackups(); loadEscuta(); loadStatsResumo();` — não deixe
+  essas chamadas em `tab === 'sis'`, senão os cartões abrem com texto "verificando…".
+- `TAB_IDS` e `PRIMARY_TAB` (painel.js) precisam listar `arq`, senão a aba cai em `fila` e o
+  botão "Mais" perde o destaque.
+- `#sis-admin` nasce com `display:none`; `atualizarBlocoAdmin()` (painel.js) mostra o bloco
+  quando algum dos dois cartões está visível. Sem isso o grupo aparece vazio para quem não
+  é admin.
+- O item "Diagnóstico" saiu do menu Mais. A tela `#diag` abre com cinco toques na versão
+  instalada (`#up_resumo`) dentro de 3 s por toque. Cuidado ao "limpar" essa área: o teste
+  `tests/test_sistema_enxuto.py` roda o bloco de toques no Node e falha se o gesto quebrar.
+
+## 2.5.2 — página pública de nova senha (versionCode 59)
+- `site_url` da Supabase agora é `https://cass10h.github.io/bot-musica-android/redefinir.html`
+  (era `http://localhost:3000`). `uri_allow_list`: essa página, `https://cass10h.github.io/bot-musica-android/**`,
+  `http://localhost:3000` e `http://127.0.0.1:8000`. Sem isso o botão do e-mail de
+  recuperação abre uma página local inexistente — o app até aceita o link colado, mas o
+  botão em si não levava a lugar nenhum.
+- A página vive no branch `gh-pages` do repositório (só `index.html` e `redefinir.html`,
+  sem build). GitHub publica branch `gh-pages` automaticamente em repo público — não
+  precisa da API de Pages (o PAT atual não tem escopo `pages`). Editar = commit nesse
+  branch.
+- `redefinir.html` lê `#access_token=…&type=recovery` do fragmento e faz `PUT
+  /auth/v1/user` direto na Supabase (só a publishable key, que já é pública). Estados:
+  formulário, "senha alterada", "link inválido" (traduz `otp_expired`/`access_denied`).
+- **Template de e-mail está travado no plano free**: `PATCH /config/auth` devolve 400
+  `entitlement_required` ("Email template modification is not available for free tier
+  projects using the default email provider"). Ou seja: nada de `{{ .Token }}` (código de
+  6 dígitos) e nada de assunto em português enquanto não houver SMTP próprio ou plano pago.
+  O caminho do código de 6 dígitos continua no app, pronto para quando o template permitir.
+- Detalhe da Management API: o `GET /config/auth` logo após um `PATCH` pode devolver o
+  valor antigo; confirme com uma segunda leitura antes de achar que falhou.
+- Config aplicada com o Access Token `sbp_…` (escopo de conta) — depois de usar, revogar em
+  supabase.com/dashboard/account/tokens.
+- Fluxo final: e-mail → botão → página do VYBE → senha nova. Quem preferir, cola o link no
+  app (Android e PC já leem o fragmento desde a 2.5.1).
+- Build: APK 47.671.818 bytes, sha256 `2b1947d8…a49a`, release `v2.5.2` publicada.
+
+### Base de design para handoff
+- `VYBE-design-2.5.2.zip` (265 KB, 13 arquivos) em `/workspace/public/APKs/`: painel.html,
+  css/painel.css, js/painel.js, chat/overlays, icons + `README-DESIGN.md` com tokens,
+  contrato de ids, regras de acessibilidade e o que não pode mudar. Copiar o `README` como
+  contexto inicial quando outra IA/designer for mexer na interface.
+- `painel.html` abre sozinho (só tela de login vazia) — bom para iterar em cor/tipografia
+  sem backend.
+
+## 2.5.1 — recuperação de senha fora do localhost (versionCode 58)
+- Sintoma: o botão "Redefinir senha" do e-mail abria `http://localhost:3000` e dava erro.
+  Causa: a Supabase monta o link com a **Site URL** do projeto (Authentication → URL
+  Configuration), que está no padrão `http://localhost:3000`, e manda a sessão no
+  fragmento (`#access_token=…&type=recovery`), não num `?token=…` do `/auth/v1/verify`.
+- O app só sabia ler `token`/`token_hash` da *query*, então o link colado devolvia
+  "Cole o link do e-mail ou o código". Agora `conta_supabase.sessao_do_link()` (PC) e
+  `TikMusicAuth.sessaoDoLink()` (Android) leem o fragmento **e** a query, e quando há
+  `access_token` com `type=recovery` a troca vai direto no `PUT /auth/v1/user` com esse
+  Bearer — sem passar pelo `/auth/v1/verify`. Os dois lados precisam mudar juntos: o
+  painel usa a ponte nativa no Android e a rota `/api/conta/redefinir` no PC.
+- 401/403 no `PUT` agora viram "O link de recuperação expirou ou já foi usado" (antes caía
+  no erro genérico 502).
+- Texto do cartão `#rec_passo2` explica que o botão pode cair numa página local e que o
+  código de 6 dígitos (quando o template do e-mail o inclui) resolve sem copiar link.
+- Conserto definitivo do botão é no painel da Supabase: Site URL real + `{{ .Token }}` no
+  template "Reset Password". Precisa do Access Token `sbp_…` (Management API); sem ele o
+  dashboard é o caminho.
+- `tests/test_recuperacao_senha.py` cobre link `http://localhost:3000/#access_token=…`,
+  token de sessão vencido, `type` diferente de `recovery` e ausência de `/verify`.
+- Build: APK 47.671.808 bytes, sha256 `76f6ef37…ace5`, release `v2.5.1` publicada.
+
+## 2.5.0 — redesign do painel (versionCode 57)
+- A folha de estilo ganhou um bloco final `2.5 — redesign` em `css/painel.css` que
+  **sobrescreve** os blocos anteriores (mesma cascata de antes: base, 2.0, 2.1, agora 2.5).
+  Ao mexer em aparência, edite o bloco 2.5; mudanças no topo do arquivo podem ser anuladas.
+- Tokens novos: `--edge` (borda hairline), `--acgrad` (gradiente do acento), `--sh1/--sh2`,
+  `--kick` (cor dos rótulos pequenos; no tema claro vira verde escuro `#0f7a3a` porque o
+  acento puro sobre branco não passa contraste), `--r-lg`, `--nav`/`--mini` (62px).
+- `body.tem-player` é ligado em `renderPlayer()`: sem ele o rodapé reservava o espaço do
+  mini player mesmo sem música. `main` e `#toasts` usam `body:not(.tem-player)` para
+  fechar o espaço quando não há player. Se criar outra área fixa no rodapé, siga o padrão.
+- Menu inferior: indicador de 3px no topo do item ativo e `aria-current="page"` aplicado
+  em `navigateTab()` (antes só existia a classe `.on`).
+- `#search-hint` voltou ao HTML (três cartões de dica) e o `buscar()` já o esconde no
+  primeiro resultado — sem a marcação, o `?.` do JS não fazia nada.
+- Estados vazios dentro de prateleira (`.rail .empty`, `.grid .empty`) viraram cartão
+  compacto com ícone à esquerda; o `.empty` de tela inteira continua centralizado.
+- `.link-btn` e `button.danger` agora são pílulas com borda: todos os "Atualizar/Verificar/
+  Mostrar tudo" do app têm o mesmo formato.
+- Tema claro: chip ativo (`.search-filter.on`, `.seg button.on`…) precisava de `!important`
+  porque o bloco do tema claro força `background:rgba(0,0,0,.07)!important` nos inativos.
+  `color-scheme:light` foi declarado para os controles nativos (select, scrollbar).
+- `tests/test_design_25.py` cobre: tokens presentes, rodapé condicionado ao player,
+  `aria-current`, `#search-hint` presente, toda referência `$('#id')` do JS com id no HTML.
+- Build local: APK 47.671.815 bytes, sha256 `e39e0f43…5a42`, versionCode 57. Publicado em
+  `/workspace/public/APKs` (`VYBE-2.5.0.apk`, `.sha256` e `versoes.json` com 21 versões) e
+  servido em `https://work-2-…/APKs/VYBE-2.5.0.apk` (servidor `python3 -m http.server 12001`
+  em `/workspace/public`).
+- Publicada como `v2.5.0` (release id 461797704) com PAT fine-grained do usuário; asset
+  `VYBE-2.5.0.apk` 47.671.815 bytes, sha256 `e39e0f43…5a42` (conferido contra o asset
+  publicado). `releases/latest/download/versoes.json` responde `2.5.0` com 21 versões.
+- Setup de build deste ambiente: `apt-get update` + `apt-get install -y unzip
+  openjdk-21-jdk-headless` (sem `unzip`, o `gradlew` morre em `./gradlew: 16: unzip: not
+  found`).
+
+## 2.4.1 — Sistema e Arquivos separados (versionCode 56)
+- Menu Mais: **Arquivos e backup** (`#tab-arq`) separou Armazenamento, `#backup-card` e
+  `#escuta-card`; Sistema (`#tab-sis`) ficou com Atualizações, Meus dados, `#sis-aparelhos`
+  e `#sis-sobre`.
+- A lista de contas (`#admin-card`, endpoint `GET /api/admin/usuarios`) saiu do app: sobrou
+  só `#convites-card` na Administração. O endpoint continua no `bot.py` e é coberto por
+  `tests/test_aparelhos_23.py`; se um dia remove-lo, tire esses testes junto.
+- Diagnóstico abre com cinco toques na versão instalada (3 s entre toques).
+- Publicada como `v2.4.1` em 28/11/2026 com PAT fine-grained do usuário (o `GITHUB_TOKEN`
+  do ambiente não cria releases). Asset `VYBE-2.4.1.apk` 47.655.423 bytes, sha256
+  `ed7bff37…e07d`; o canal `releases/latest/download/versoes.json` já responde `2.4.1`.
+
+## Publicação no GitHub Releases
+- Repositório: `CASS10H/bot-musica-android`; tag `v<versao>`, assets `VYBE-<versao>.apk`,
+  `.apk.sha256` (só o hash + quebra de linha) e `versoes.json` na release mais nova.
+- O token precisa da permissão **fine-grained `Contents: Read and write`**. Sem ela a API
+  responde `403 Resource not accessible by personal access token`, mesmo o usuário sendo
+  admin do repositório (a permissão do token é independente do papel na organização).
+- Em 28/11/2026 o `GITHUB_TOKEN` do ambiente é um token de GitHub App (`ghu_…`): lê o
+  repositório e aparece como admin, mas `POST /releases` e `gh release create` respondem
+  `403 Resource not accessible by integration`. O `OH_GIT_CREDENTIAL_ACCESS_TOKEN_GITHUB`
+  (JWT `eyJ…`) não autentica na API (`401 Bad credentials`). Sem PAT fine-grained com
+  Contents: Read and write a release não sobe — o APK e o `versoes.json` ficam prontos em
+  `/workspace/public/APKs` e a publicação para no upload.
+- `ferramentas/publicar.py` exige que a versão publicada seja a **mais nova** da pasta
+  (`montar_manifesto` aborta caso contrário). Para publicar versões antigas, crie a release e
+  envie APK + sha256 direto na API (`POST /repos/:repo/releases` e
+  `POST https://uploads.github.com/repos/:repo/releases/:id/assets?name=...`) e deixe o
+  `--enviar` do script só para a versão final, que grava o manifesto completo.
+- Depois de publicar, confira o `assets[].digest` (`sha256:...`) contra o `sha256` do
+  manifesto e baixe `https://github.com/CASS10H/bot-musica-android/releases/latest/download/versoes.json`
+  — é essa URL que `atualizacoes.py` consulta.
+
+## Supabase: seções 3 e 4 automatizadas
+- `ferramentas/supabase_admin.py` (Access Token `sbp_…` em `SUPABASE_ACCESS_TOKEN`):
+  `verificar` (funções publicadas + `supabase/verificacoes.sql`), `aplicar`
+  (`supabase/admin_politicas.sql` via `POST /v1/projects/{ref}/database/query`),
+  `admin --email` (role admin em `raw_app_meta_data`), `deploy --funcao` (npx supabase) e
+  `tudo --email` (os quatro em ordem). Não grava token em disco.
+- A publishable key do app **não** serve para isso: a raiz da REST responde
+  `Secret API key required` e a Management API responde 401. Só o Access Token da conta
+  executa DDL e deploy.
+- Tabelas confirmadas no projeto (probe anônimo em `/rest/v1/<tabela>?limit=1`): `profiles`,
+  `playlists`, `playlist_tracks`, `favorites`, `play_history`, `devices`, `user_settings`,
+  `convites`. Não existem `historico`, `history`, `plays` nem `tracks`.
+
+## Estado do Supabase verificado em 28/11
+- Tabelas reais (OpenAPI com secret key): `profiles`, `playlists`, `playlist_tracks`,
+  `favorites`, `play_history`, `devices`, `user_settings`, `convites`. RPCs:
+  `eh_admin`, `resgatar_convite`, `liberar_convite`, `rls_auto_enable`.
+- RLS ligada em todas: com a publishable key e sem JWT de usuário, todas devolvem 0 linhas
+  (mesmo havendo 11 perfis, 8 playlists, 296 faixas, 530 escutas, 21 aparelhos).
+- `delete-account` **não publicada**: `POST /functions/v1/delete-account` → 404 `NOT_FOUND`.
+- A **secret key** (`sb_secret_…`) não serve para DDL nem deploy: `api.supabase.com` com ela
+  responde 401. Só o Access Token (`sbp_…`) abre Management API/CLI.
+
+## Design 2.6 implementado (2.6.0, code 60)
+- O pacote `VYBE-design-2.6-etapas-01-a-09.zip` muda **só** `css/painel.css` (978 → 1491
+  linhas, variáveis `--v26-*`, `--v26-content:1080px`). `painel.html`, `js/painel.js`,
+  `chat.html`, `overlay*.html` e `manifest.webmanifest` do pacote são idênticos aos do app.
+- Ajustes de implementação no fim do CSS (bloco `/* 2.6.1 … */`): atalhos da Início com
+  nome em 2 linhas, capa 44px e sem botão de play em telas ≤520px (antes o título aparecia
+  como "Lo…"); `#tab-bib .playlist-heading` alinhado ao topo para o "+" não flutuar sobre a
+  descrição.
+- Conferência visual: `/tmp/preview.html` + `?tab=`, `?pos=fim|N`, `?tema=claro`, `?w=`, `?h=`,
+  `?live=1`, `?diag=1`, `?diag=full`, `?sel=seletor1,seletor2` (roda dentro do iframe 390x844).
+  Servidor demo: `/tmp/demo_server.py` com `BOT_DATA_DIR=/tmp/vybe-demo` e `Cache-Control: no-store`.
+- Build: `sudo apt-get install -y openjdk-21-jdk-headless unzip`, `uv python install 3.11`,
+  `VYBE_BUILD_PYTHON=$(uv python find 3.11) ./gradlew assembleRelease`; APK em
+  `app/build/outputs/apk/release/VYBE-release.apk`.
+- `audio_providers.py` já está sem verificação de origem (docstring, `_normalize` e `download`).
+
+## Correções de interface 2.6.2 (code 62)
+- Armadilha de especificidade: `.tabs` fica **dentro de `<main>`**, então
+  `main button:not([class])` (0,2,1) vence `.tabs button` (0,1,1) e injeta padding/raio de
+  chip nos itens da barra — os rótulos só cabiam porque `min-width:auto` impedia o
+  encolhimento; ao liberar `min-width:0` eles passaram a truncar. Correção definitiva:
+  `#app main .tabs>button{…}` no fim do `css/painel.css`.
+- Recursos `:not()` somam especificidade: ao estilizar botões dentro de `main`, prefira
+  `#app …` em vez de `.classe …` quando o alvo também casar com `main button:not([class])`.
+- `.auth` virou contêiner de rolagem (`height:100dvh; overflow-y:auto`) com
+  `.auth .card{margin:auto 0}`: centraliza quando cabe e rola sem cortar o topo quando o
+  teclado abre (`justify-content:center` cortaria).
+- Verificação: `/tmp/preview.html` ganhou `?modo=`, `?fill=`, `?erro=1`, `?mini=1`, `?ov=id`,
+  `?player=1`. Ao copiar mudanças para `/tmp/vybe-demo`, use `cp js/painel.js /tmp/vybe-demo/js/`
+  — copiar sem o subdiretório deixava o preview rodando JS antigo.
+
+## Canal de atualização (lição da 2.6.2)
+- O app lê `https://github.com/CASS10H/bot-musica-android/releases/latest/download/versoes.json`.
+  Esse atalho resolve pela **release mais recente**: se ela não tiver o asset
+  `versoes.json`, todas as versões antigas recebem 404 e mostram "Não foi possível
+  consultar o servidor de atualizações".
+- Portanto toda release precisa dos três assets: `VYBE-<versao>.apk`,
+  `VYBE-<versao>.apk.sha256` (só o hash + quebra de linha, formato do `sha256sum -c`)
+  e `versoes.json` atualizado.
+- Fluxo correto (não montar release na mão):
+  `GITHUB_TOKEN=… /workspace/tools/py311/bin/python ferramentas/publicar.py --notas "…" --enviar`
+  — ele regenera o manifesto a partir dos APKs em `/workspace/public/APKs` e envia os anexos.
+- Verificação rápida: `curl -sIL …/releases/latest/download/versoes.json` (200) e
+  `atualizacoes.estado()` com um `versao.json` falso apontando a versão anterior.
+
+## Aparência: temas e esquema claro (2.6.3)
+- `html[data-tema]` define só as **cores de superfície** de cada combinação; tudo que é
+  ajuste de modo claro (inputs, botões sem classe, barra de abas, `.mc:hover`) usa
+  `html[data-claro="1"]`. Antes eram 78 regras presas a `data-tema="claro"`.
+- Quem liga o esquema claro é `TEMAS_CLAROS` em `js/painel.js` → `aplicarAparencia()`
+  grava `data-claro="1"`/`"0"`. **Tema claro novo exige entrada nos três lugares**:
+  lista `APARENCIA.tema`, `TEMAS_CLAROS` e o `<optgroup>` do `#ap_tema` em `painel.html`.
+- Cores de destaque ficam em `PALETTES` (js) + opções do `#palette-select` (html).
+
+## Social 2.8.0: área social reformulada (code 67)
+- **Três painéis novos/reescritos**: `#tab-social` (cabeçalho + `.soc-nav` com
+  `data-social="feed|pessoas|alta|minhas"` e as seções `#social-feed`,
+  `#social-pessoas`, `#social-alta`, `#social-minhas`), `#tab-perfil` (herói com
+  stats e ações + Publicações/Playlists públicas/Atividade musical) e `#tab-perfiledit`
+  (Informações pessoais, Privacidade, Compartilhamento musical).
+- **Navegação**: `perfiledit` está em `TAB_IDS` e em `PRIMARY_TAB` (volta para o
+  Social). `navigateTab('social')` chama `socAbrirSocial()` — é o único ponto de
+  entrada, então histórico/hash e toque na barra se comportam igual.
+- **Configurações** não edita mais o perfil social; só um cartão-atalho
+  (`#cfg-abrir-perfil`) com avatar/nome/@ que abre o perfil.
+- **Estado do formulário** de privacidade/compartilhamento fica em `SOC.form`
+  (`js/social.js`), não em checkbox escondido — a regra de acessibilidade do repo
+  (`test_todo_campo_tem_rotulo`) recusa campo sem rótulo.
+- **CSS**: bloco `4.0 — Social 2.8` no fim de `css/painel.css`; o bloco 2.7.0 foi
+  removido inteiro. Acento `--soc-ac:#2fe3c4` escopado nos painéis sociais (variante
+  `html[data-claro="1"]`) e herdado por `#tab-plsocial` via `--ac`.
+- **Cuidado com nomes de classe**: `.top` já é o cabeçalho fixo do app. Usar `.top`
+  num elemento do painel herda altura e borda dele (aconteceu no ranking; virou
+  `.soc-rank-num.alto`).
+- **Harness/CDP**: `painel-foto.html` = cópia de `audit/painel.html` com
+  `<script src="stubs.js">` injetado antes do `<meta name="viewport">`; `stubs.js`
+  devolve as formas reais de `/api/social/*` (inclusive POSTs e `POST /api/social/eu`,
+  que guarda o corpo em `window.__HARNESS.eu` para o fluxo de salvar funcionar).
+  Auditoria de layout: `/workspace/tools/py311/bin/python .agent_tmp/social_audit.py`
+  (7 telas × 7 resoluções; falha se houver rolagem horizontal, elemento fora da tela,
+  conteúdo atrás do mini player/barra ou rótulo cortado no menu).

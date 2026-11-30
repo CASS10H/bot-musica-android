@@ -1,0 +1,90 @@
+/* VYBE 3.5 — Social & perfis
+   Redesign aditivo: não altera IDs, atributos data-*, scripts ou contratos de API. */
+#tab-social,#tab-perfil,#tab-perfiledit,#tab-plsocial{--social-space:clamp(14px,2.4vw,22px);}
+#tab-social .soc-head{align-items:center;margin:4px 0 22px;padding:4px 0 16px;border-bottom:1px solid var(--v3-line)}
+#tab-social .soc-head h1{font-size:clamp(29px,5vw,38px);letter-spacing:-.055em;font-weight:880}
+#tab-social .soc-kicker{font-size:9px;letter-spacing:.19em}
+#tab-social .soc-me{max-width:58%;padding:6px 10px;border:1px solid var(--v3-line);border-radius:999px;background:var(--s1);transition:background .18s,border-color .18s}
+#tab-social .soc-me:hover{border-color:color-mix(in srgb,var(--ac) 45%,var(--v3-line));background:var(--s2)}
+#tab-social .soc-me-av{width:36px;height:36px}
+#tab-social .soc-nav{position:sticky;top:0;z-index:6;gap:clamp(3px,1vw,8px);margin:0 calc(-1 * var(--social-space)) 20px;padding:7px var(--social-space);border:0;border-bottom:1px solid var(--v3-line);border-radius:0;background:color-mix(in srgb,var(--bg) 91%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#tab-social .soc-nav-btn{position:relative;min-height:43px;padding:0 8px;border:0;border-radius:11px;background:transparent;color:var(--mu);font-size:11px;font-weight:760;transition:color .18s,background .18s}
+#tab-social .soc-nav-btn.is-on{background:color-mix(in srgb,var(--ac) 13%,var(--s1));color:var(--tx)}
+#tab-social .soc-nav-btn.is-on:after{content:"";position:absolute;left:25%;right:25%;bottom:-8px;height:2px;border-radius:2px;background:var(--ac)}
+#tab-social .soc-compose{gap:14px;padding:clamp(14px,2.5vw,20px);border:1px solid var(--v3-line);border-radius:20px;background:linear-gradient(145deg,color-mix(in srgb,var(--ac) 7%,var(--s2)),var(--s1) 58%);box-shadow:0 12px 34px rgba(0,0,0,.08)}
+#tab-social .soc-compose-now{gap:13px}
+#tab-social .soc-compose-capa{width:58px;height:58px;border-radius:15px;box-shadow:0 5px 16px rgba(0,0,0,.18)}
+#tab-social .soc-compose-mus b{font-size:15px;font-weight:820;letter-spacing:-.025em}
+#tab-social .soc-compose-acoes{gap:9px}
+#tab-social .soc-compose-acoes input{height:44px;min-width:0;border:1px solid var(--v3-line)!important;border-radius:12px;background:var(--bg)!important;padding:0 13px}
+#tab-social .soc-pub{min-height:44px;padding:0 15px;border-radius:12px;font-weight:780}
+#tab-social .soc-feed-tabs{gap:24px;margin:22px 0 14px}
+#tab-social .soc-feed-tab{min-height:44px;font-size:12px;font-weight:760}
+#tab-social .soc-lista{gap:12px}
+#tab-social .soc-post{gap:13px;padding:clamp(13px,2.3vw,18px);border:1px solid var(--v3-line);border-radius:18px;background:var(--s1);box-shadow:0 5px 18px rgba(0,0,0,.045);transition:border-color .18s,transform .18s}
+#tab-social .soc-post:hover{border-color:color-mix(in srgb,var(--ac) 35%,var(--v3-line))}
+#tab-social .soc-post-autor{gap:11px}
+#tab-social .soc-post-autor b{font-size:13px;font-weight:820}
+#tab-social .soc-post-texto{font-size:13px;line-height:1.65}
+#tab-social .soc-mus{padding:8px;border:1px solid var(--v3-line);border-radius:15px;background:color-mix(in srgb,var(--s2) 70%,var(--s1))}
+#tab-social .soc-mus-capa{width:62px;height:62px;border-radius:11px}
+#tab-social .soc-mus-play{width:42px;height:42px;background:var(--ac);color:var(--onac);border:0}
+#tab-social .soc-post-rodape{padding-top:5px}
+#tab-social .soc-vazio{padding:17px;border:1px dashed var(--v3-line);border-radius:16px;background:color-mix(in srgb,var(--s1) 65%,transparent)}
+#tab-social .soc-busca{min-height:49px;border:1px solid var(--v3-line);border-radius:14px;background:var(--s1)}
+#tab-social .soc-busca:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 12%,transparent)}
+#tab-social .soc-pessoa{padding:12px;border:1px solid var(--v3-line);border-radius:15px;background:var(--s1);transition:border-color .18s,background .18s}
+#tab-social .soc-pessoa:hover{border-color:color-mix(in srgb,var(--ac) 40%,var(--v3-line));background:var(--s2)}
+#tab-social .soc-pessoa .soc-seguir{min-height:36px;padding:0 14px;border-radius:999px;font-weight:760}
+#tab-social .soc-ranking>*{border-radius:14px}
+#tab-social .soc-mplaylists>*{border:1px solid var(--v3-line);border-radius:15px;background:var(--s1)}
+/* Perfil público */
+#tab-perfil>.pl-top,#tab-perfiledit>.pl-top{margin-bottom:14px}
+#tab-perfil .soc-hero{position:relative;overflow:hidden;padding:0 18px 18px;border:1px solid var(--v3-line);border-radius:22px;background:var(--s1);box-shadow:0 12px 32px rgba(0,0,0,.08)}
+#tab-perfil .soc-hero-bg{height:clamp(100px,19vw,160px);margin:0 -18px 0;background:radial-gradient(ellipse at 78% 15%,color-mix(in srgb,var(--ac) 48%,transparent),transparent 55%),linear-gradient(125deg,color-mix(in srgb,var(--ac) 24%,var(--s3)),var(--s2) 65%,var(--s1))}
+#tab-perfil .soc-hero-topo{align-items:flex-end;gap:14px;margin-top:-42px;position:relative}
+#tab-perfil .soc-av.av-lg,#tab-perfil .soc-hero-topo .soc-av{width:82px;height:82px;border:4px solid var(--s1);box-shadow:0 5px 18px rgba(0,0,0,.2)}
+#tab-perfil .soc-hero-id{padding-bottom:4px}
+#tab-perfil .soc-hero-id h1{font-size:clamp(21px,4vw,28px);font-weight:880;letter-spacing:-.045em}
+#tab-perfil .soc-hero-handle{font-size:12px}
+#tab-perfil .soc-bio{max-width:680px;margin:14px 0 0;font-size:13px;line-height:1.65;color:var(--mu)}
+#tab-perfil .soc-stats{display:flex;flex-wrap:wrap;gap:10px 22px;margin:17px 0;padding:13px 0;border-top:1px solid var(--v3-line);border-bottom:1px solid var(--v3-line)}
+#tab-perfil .soc-hero-acoes{display:flex;flex-wrap:wrap;gap:9px}
+#tab-perfil .soc-hero-acoes>*{min-height:39px;border-radius:11px}
+#tab-perfil .perfil-tabs{position:sticky;top:0;z-index:5;display:flex;gap:22px;margin:18px 0 14px;padding:0 4px;border-bottom:1px solid var(--v3-line);background:var(--bg)}
+#tab-perfil .perfil-tab{min-height:47px;padding:0 2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mu);font-size:12px;font-weight:760}
+#tab-perfil .perfil-tab.is-on{border-bottom-color:var(--ac);color:var(--tx)}
+/* Edição do perfil */
+#tab-perfiledit .pe-hero{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--v3-line);border-radius:18px;background:var(--s1)}
+#tab-perfiledit .pe-grupo{margin-top:14px;padding:17px;border:1px solid var(--v3-line);border-radius:18px;background:var(--s1)}
+#tab-perfiledit .pe-grupo-head{gap:12px;margin-bottom:15px}
+#tab-perfiledit .pe-grupo-head h2{font-size:15px;font-weight:820;letter-spacing:-.025em}
+#tab-perfiledit .pe-grupo-head p,#tab-perfiledit .pe-dica{font-size:11.5px;line-height:1.55;color:var(--mu)}
+#tab-perfiledit .pe-foto-preview{border-radius:15px}
+#tab-perfiledit .pe-capa-preview{min-height:112px;border-radius:14px;overflow:hidden}
+#tab-perfiledit .pe-temas{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#tab-perfiledit .pe-tema{min-height:38px;padding:0 11px;border:1px solid var(--v3-line);border-radius:999px;background:var(--s2);font-size:11px;font-weight:700}
+#tab-perfiledit .pe-tema[aria-pressed="true"]{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 16%,transparent)}
+#tab-social button:focus-visible,#tab-social input:focus-visible,#tab-perfil button:focus-visible,#tab-perfiledit button:focus-visible,#tab-perfiledit input:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+@media(min-width:720px){
+ #tab-social .soc-lista.soc-feed{max-width:820px}
+ #tab-social .soc-compose{max-width:900px}
+ #tab-perfil .soc-hero{padding:0 24px 22px}
+ #tab-perfil .soc-hero-bg{margin:0 -24px}
+ #tab-perfil .soc-hero-topo{margin-top:-48px}
+ #tab-perfil .soc-av.av-lg,#tab-perfil .soc-hero-topo .soc-av{width:94px;height:94px}
+}
+@media(max-width:420px){
+ #tab-social .soc-head h1{font-size:28px}
+ #tab-social .soc-nav{gap:2px;padding-left:12px;padding-right:12px}
+ #tab-social .soc-nav-btn{gap:4px;padding:0 5px;font-size:10px}
+ #tab-social .soc-nav-btn .ic{width:14px;height:14px}
+ #tab-social .soc-compose-acoes{align-items:stretch;flex-wrap:wrap}
+ #tab-social .soc-compose-acoes input{flex-basis:100%}
+ #tab-social .soc-pub{width:100%}
+ #tab-perfil .soc-hero-topo{gap:10px}
+ #tab-perfil .soc-av.av-lg,#tab-perfil .soc-hero-topo .soc-av{width:68px;height:68px}
+ #tab-perfil .soc-hero-id h1{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){#tab-social *,#tab-perfil *,#tab-perfiledit *{scroll-behavior:auto!important;transition:none!important}}
+html[data-claro="1"] #tab-social .soc-post,html[data-claro="1"] #tab-social .soc-pessoa,html[data-claro="1"] #tab-perfil .soc-hero,html[data-claro="1"] #tab-perfiledit .pe-grupo{box-shadow:0 5px 20px rgba(20,40,25,.045)}
