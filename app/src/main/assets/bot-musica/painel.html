@@ -73,21 +73,28 @@
 <!-- LOGIN -->
 <div id="login" class="auth hide">
   <div class="card" data-authmode="entrar">
-    <div class="logo"><div class="mark"><i></i><i></i><i></i></div><div><h1>VYBE</h1><small id="l_hint">Entre com seu nome de usuário e senha.</small></div></div>
+    <div class="logo"><div class="mark"><i></i><i></i><i></i></div><div><h1>VYBE</h1><small id="l_hint">Entre com seu nome de usuário ou e-mail.</small></div></div>
     <div class="auth-modes" role="tablist" aria-label="Entrar ou criar conta">
       <button type="button" class="auth-mode is-on" role="tab" data-authmode-btn="entrar" aria-selected="true">Entrar</button>
       <button type="button" class="auth-mode" role="tab" data-authmode-btn="criar" aria-selected="false">Criar conta</button>
     </div>
-    <label for="l_nome">Nome de usuário</label>
-    <div class="ip"><svg class="ic"><use href="#i-user"/></svg><input id="l_nome" type="text" autocapitalize="none" autocomplete="username" maxlength="20"></div>
-    <label for="l_email">E-mail</label>
-    <div class="ip"><svg class="ic"><use href="#i-mail"/></svg><input id="l_email" type="email" inputmode="email" autocapitalize="none" autocomplete="email"></div>
+    <label for="l_nome"><span class="only-entrar">Nome de usuário ou e-mail</span><span class="only-criar">Nome de usuário</span></label>
+    <div class="ip"><svg class="ic"><use href="#i-user"/></svg><input id="l_nome" type="text" autocapitalize="none" autocomplete="username" placeholder="seu_usuario"></div>
+    <div class="auth-dica only-criar">3 a 20 caracteres: letras, números, ponto ou _ (acentos e espaços viram _).</div>
+    <div class="only-criar">
+      <label for="l_email">E-mail</label>
+      <div class="ip"><svg class="ic"><use href="#i-mail"/></svg><input id="l_email" type="email" inputmode="email" autocapitalize="none" autocomplete="email"></div>
+    </div>
     <label for="l_senha">Senha</label>
-    <div class="ip"><svg class="ic"><use href="#i-lock"/></svg><input id="l_senha" type="password" autocomplete="current-password"></div>
-    <div id="convite_wrap"><label for="l_conv">Código de convite</label><div class="ip"><svg class="ic"><use href="#i-ticket"/></svg><input id="l_conv" type="text" autocapitalize="characters" value="" autocomplete="off" placeholder="ABCD-EFGH" maxlength="20"></div><small class="gd">Cada código vale um único cadastro. Peça o seu a quem te convidou.</small></div>
+    <div class="ip ip-senha"><svg class="ic"><use href="#i-lock"/></svg><input id="l_senha" type="password" autocomplete="current-password"><button type="button" class="eye" data-olho="l_senha" aria-label="Mostrar senha" aria-pressed="false"><svg class="ic"><use href="#i-eye"/></svg></button></div>
+    <div class="only-criar">
+      <label for="l_senha2">Confirmar senha</label>
+      <div class="ip ip-senha"><svg class="ic"><use href="#i-lock"/></svg><input id="l_senha2" type="password" autocomplete="new-password"><button type="button" class="eye" data-olho="l_senha2" aria-label="Mostrar senha" aria-pressed="false"><svg class="ic"><use href="#i-eye"/></svg></button></div>
+    </div>
+    <div id="convite_wrap" class="only-criar"><label for="l_conv">Código de convite</label><div class="ip"><svg class="ic"><use href="#i-ticket"/></svg><input id="l_conv" type="text" autocapitalize="characters" value="" autocomplete="off" placeholder="ABCD-EFGH" maxlength="20"></div><small class="gd">Cada código vale um único cadastro. Peça o seu a quem te convidou.</small></div>
     <p id="l_err" class="err" role="alert"></p>
-    <div class="row auth-actions"><button class="p g" id="bentrar">Entrar</button><button class="p g" id="bcriar">Criar conta</button></div>
-    <button type="button" class="link-btn" id="rec_abrir" style="margin-top:14px">Esqueci minha senha</button>
+    <div class="row auth-actions"><button class="p g only-entrar" id="bentrar">Entrar</button><button class="p g only-criar" id="bcriar">Criar conta</button></div>
+    <button type="button" class="link-btn only-entrar" id="rec_abrir" style="margin-top:14px">Esqueci minha senha</button>
   </div>
 </div>
 

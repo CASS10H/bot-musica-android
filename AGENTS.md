@@ -693,3 +693,32 @@
   perfil completo no cadastro e backfill de contas sem perfil.
 - Não volte a usar `POST profiles?on_conflict=id` com payload parcial: era a origem
   do 23502 que derrubava o sync.
+
+## 2.16 — tela de acesso: entrar e criar conta separados (4.3.0)
+- O cartão de login tinha os dois formulários empilhados. Agora `#login .card` carrega
+  `data-authmode="entrar|criar"` e cada bloco é marcado com `only-entrar`/`only-criar`;
+  o CSS da camada de adaptação esconde o bloco do outro modo. Botões também: `#bentrar`
+  é `only-entrar`, `#bcriar` e `#rec_abrir` idem/`only-criar`. Para um campo novo, marque
+  a classe — não escreva `display:none` inline.
+- Login aceita **nome de usuário ou e-mail** num só campo (`#l_nome`). `ehEmail()` decide:
+  com `@` vai ao `grant_type=password` do Auth; sem `@` vai ao
+  `POST /functions/v1/login-with-handle`, que resolve `profiles.handle` → e-mail e deixa
+  o Auth validar a senha (a função nunca compara senha nem devolve e-mail).
+- Deploy da função: `npx supabase functions deploy login-with-handle --no-verify-jwt
+  --project-ref fpqzxqkgkpkbykfceihb --yes` (com `SUPABASE_ACCESS_TOKEN`). Sem Docker
+  o CLI sobe o `index.ts` direto, sem bundling.
+- **Normalização do @**: "Cássio Teste" é `cassio_teste`. A mesma regra
+  (`public.normalizar_handle`) existe em `social.normalizar_handle` (Python),
+  `TikMusicAuth.normalizarHandle` (Kotlin) e nas duas funções Deno. Cadastro aceita
+  acento/espaço e o servidor normaliza; login normaliza o que foi digitado, então
+  "CÁSSIO TESTE", "Cássio Teste" e "cassio_teste" chegam à mesma conta.
+- `bot.py`: `/api/registrar` e `/api/entrar` também normalizam (PC/servidor local).
+- Senhas: `#l_senha2` (confirmar) só no cadastro e o olho (`data-olho`) troca
+  `type` entre `password`/`text`. Enter em `#l_senha`/`#l_senha2` envia o botão do modo
+  visível. "Esqueci minha senha" pré-preenche com o que estiver em `#l_nome` quando for
+  e-mail.
+- Testes: `tests/test_acesso_216.py` (marcação do HTML, JS, Kotlin, função Deno e login
+  local sem acento).
+- Ajustes de layout da mesma leva: capa do cartão do trilho em `width:100%` +
+  `aspect-ratio:1` (`.rail .mc .cv`, `.grid .mc .cv`) para o botão de play não sair do
+  quadrado, e `.search-hint .sh-item` em grade `20px 1fr` com fio entre os itens.

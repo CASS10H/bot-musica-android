@@ -129,6 +129,18 @@ html[data-claro="1"] .auth .ip.preenchido{background:rgba(0,0,0,.05)}
 html[data-claro="1"] .auth-modes{background:rgba(0,0,0,.035)}
 .auth .auth-actions{margin-top:20px;gap:10px}
 .auth .auth-actions>button{min-width:0;flex:1 1 100%}
+/* Cada aba da tela de acesso mostra apenas o seu formulário: entrar e criar conta
+   não compartilham campos nem botões (o modo é o atributo do cartão). */
+.auth .card[data-authmode="entrar"] .only-criar{display:none}
+.auth .card[data-authmode="criar"] .only-entrar{display:none}
+/* Olho para ver a senha digitada, dentro do próprio campo. */
+.auth .ip-senha>input{padding-right:46px}
+.auth .ip .eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;
+  width:38px;height:38px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--mu);cursor:pointer}
+.auth .ip .eye .ic{position:static;left:auto;top:auto;transform:none;width:19px;height:19px}
+.auth .ip .eye[aria-pressed="true"]{color:var(--ac)}
+/* Dica curta embaixo do campo, só no cadastro. */
+.auth .auth-dica{margin:7px 0 0;font-size:11.5px;line-height:1.35;color:var(--mu2)}
 .seg,.chips,.search-filters,.library-seg{scroll-padding-inline:var(--gutter)}
 .soc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}
 .soc-head-txt{display:grid;gap:2px;min-width:0}
@@ -403,9 +415,9 @@ html[data-anim="desligada"] .soc-nav-btn,html[data-anim="desligada"] .soc-me{tra
 #vybe-fullplayer.estilo-vinil.tocando .vfp-art{animation-play-state:running}
 button.p:active,.vfp-controls .main-play:active,.soc-pub:active{transform:scale(.98)}
 #tab-search .search-hint{display:block;background:none;border:0;border-radius:0;padding:0;margin:0}
-#tab-search .search-hint .sh-item{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start;gap:2px 12px; padding:12px 0;border-top:1px solid var(--ln)}
+#tab-search .search-hint .sh-item{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:2px 12px; padding:12px 0;border-top:1px solid var(--ln)}
 #tab-search .search-hint .sh-item:first-child{border-top:0}
-#tab-search .search-hint .sh-item .ic{width:17px;height:17px;color:var(--mu2);margin-top:2px}
+#tab-search .search-hint .sh-item .ic{width:20px;height:20px;color:var(--mu2);margin:0;align-self:center;overflow:visible;stroke-width:1.7}
 #tab-search .search-hint .sh-item b{font-size:13px;font-weight:650}
 #tab-search .search-hint .sh-item small{font-size:12px;line-height:1.45;color:var(--mu2)}
 #tab-bib .smart-chips{gap:8px}

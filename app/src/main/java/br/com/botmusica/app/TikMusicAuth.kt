@@ -41,11 +41,19 @@ class TikMusicAuth(context: Context) {
 
     @JavascriptInterface
     @Synchronized
-    fun entrar(email: String, senha: String): String {
+    fun entrar(identificador: String, senha: String): String {
         return try {
-        val e = email.trim().lowercase()
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) return erro("Informe um e-mail válido.")
-        autenticar(e, senha)
+        val v = identificador.trim()
+        if (v.contains('@')) {
+            val e = v.lowercase()
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) return erro("Informe um e-mail válido.")
+            autenticar(e, senha)
+        } else {
+            // Nome de usuário (@): o servidor troca o handle pelo e-mail e valida a senha.
+            val handle = normalizarHandle(v)
+            if (!Regex("[a-z0-9_.]{3,20}").matches(handle)) return erro("Informe seu nome de usuário ou e-mail.")
+            entrarComHandle(handle, senha)
+        }
     } catch (t: Throwable) { erro(t.message ?: "Falha no login.") }
     }
 
@@ -224,10 +232,30 @@ class TikMusicAuth(context: Context) {
         } catch (t: Throwable) { erro(t.message ?: "Falha ao redefinir a senha.") }
     }
 
+    /** Mesma regra do `normalizar_handle` do banco: sem acento, minúsculo, só [a-z0-9_.]. */
+    private fun normalizarHandle(texto: String): String {
+        val semAcento = java.text.Normalizer.normalize(texto.trim(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+        return semAcento.lowercase().replace(Regex("[^a-z0-9_.]+"), "_").trim('_').take(20)
+    }
+
     private fun autenticar(email: String, senha: String): String {
         val result = request("POST", "$BASE_URL/auth/v1/token?grant_type=password", JSONObject().put("email", email).put("password", senha))
         if (result.first !in 200..299) return erro(mensagem(result.second, "E-mail ou senha incorretos."))
+        return salvarSessao(JSONObject(result.second), email)
+    }
+
+    /** Login pelo @: a função do servidor resolve o e-mail e devolve a sessão do Auth. */
+    private fun entrarComHandle(handle: String, senha: String): String {
+        val result = request("POST", "$BASE_URL/functions/v1/login-with-handle",
+            JSONObject().put("handle", handle).put("password", senha))
+        if (result.first == 429) return erro("Muitas tentativas de login. Tente de novo em alguns minutos.")
+        if (result.first !in 200..299) return erro(mensagem(result.second, "Usuário ou senha incorretos."))
         val data = JSONObject(result.second)
+        return salvarSessao(data, data.optJSONObject("user")?.optString("email").orEmpty())
+    }
+
+    private fun salvarSessao(data: JSONObject, email: String): String {
         val access = data.optString("access_token")
         val refresh = data.optString("refresh_token")
         if (access.isBlank() || refresh.isBlank()) return erro("A Supabase não retornou uma sessão. Verifique a confirmação de e-mail no Auth.")

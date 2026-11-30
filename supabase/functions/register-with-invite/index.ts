@@ -26,6 +26,11 @@ const normalizar = (valor: unknown) =>
 
 const texto = (valor: unknown, limite: number) => String(valor ?? "").trim().slice(0, limite);
 
+// Mesma regra do public.normalizar_handle do banco: "Cássio Teste" -> "cassio_teste".
+const normalizarHandle = (valor: string) =>
+  valor.normalize("NFD").replace(/\p{Mn}+/gu, "").toLowerCase()
+    .replace(/[^a-z0-9_.]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return responder({ error: "Método não permitido." }, 405);
@@ -42,8 +47,8 @@ Deno.serve(async (req: Request) => {
   const senha = String(dados.password ?? "");
   const convite = normalizar(dados.inviteCode);
 
-  if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(nome)) {
-    return responder({ error: "Use um nome de usuário com 3 a 20 letras, números, ponto, hífen ou sublinhado." }, 400);
+  if (!/^[a-z0-9_.]{3,20}$/.test(normalizarHandle(nome))) {
+    return responder({ error: "Use um nome de usuário com 3 a 20 letras, números, ponto ou sublinhado." }, 400);
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     return responder({ error: "E-mail inválido." }, 400);

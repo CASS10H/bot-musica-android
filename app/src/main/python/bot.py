@@ -2763,12 +2763,13 @@ async def api_anterior(req: Request):
 @app.post("/api/registrar")
 async def api_registrar(req: Request):
     d = await req.json()
-    nome = str(d.get("nome", "")).strip().lower()
+    # Mesma normalização do @ na nuvem: "Cássio Teste" vira "cassio_teste".
+    nome = social.normalizar_handle(str(d.get("nome", "")))
     senha = str(d.get("senha", ""))
     if os.getenv("BOT_LOCAL_ANDROID", "") != "1" and not hmac.compare_digest(str(d.get("convite", "")).encode(), CONVITE.encode()):
         return erro("código de convite inválido")
-    if not re.fullmatch(r"[a-z0-9_.-]{3,20}", nome):
-        return erro("nome de usuário: 3 a 20 letras, números, . _ -")
+    if not re.fullmatch(r"[a-z0-9_.]{3,20}", nome):
+        return erro("nome de usuário: 3 a 20 letras, números, ponto ou _")
     if len(senha) < 6:
         return erro("a senha precisa ter pelo menos 6 caracteres")
     if db.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] >= MAX_USUARIOS:
@@ -2788,7 +2789,7 @@ async def api_registrar(req: Request):
 @app.post("/api/entrar")
 async def api_entrar(req: Request):
     d = await req.json()
-    r = db.execute("SELECT * FROM usuarios WHERE nome=?", (str(d.get("nome", "")).strip().lower(),)).fetchone()
+    r = db.execute("SELECT * FROM usuarios WHERE nome=?", (social.normalizar_handle(str(d.get("nome", ""))),)).fetchone()
     await asyncio.sleep(0.8)  # atrapalha tentativas em massa
     if not r:
         return erro("usuário ou senha incorretos", 401)

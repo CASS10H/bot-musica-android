@@ -332,39 +332,49 @@ async function iniciar() {
   if (window.TikMusicAuth) sincronizar().then(x => { if (x.ok) { loadFavs(); loadLib(); loadPlaylists(); } else if (x.erro) console.warn('[Supabase]', x.erro); }).catch(e => console.warn('[Supabase sync]', e));
 }
 
+/* O campo de identificação aceita os dois: com "@" é e-mail, sem é o nome de usuário. */
+const ehEmail = valor => valor.includes('@');
+
 async function entrar(rota, b) {
   b.classList.add('busy');
   $('#l_err').textContent = '';
   try {
-    const nome = $('#l_nome').value.trim();
+    const cadastro = rota === '/api/registrar';
+    const ident = $('#l_nome').value.trim();
     const email = $('#l_email').value.trim();
     const senha = $('#l_senha').value;
-    const cadastro = rota === '/api/registrar';
-    if (!nome || !email || !senha) {
-      marcarCampoAuth('#l_nome', !nome);
-      marcarCampoAuth('#l_email', !email);
-      marcarCampoAuth('#l_senha', !senha);
-      throw new Error('Preencha nome, e-mail e senha.');
+    const convite = $('#l_conv').value.trim();
+    marcarCampoAuth('#l_nome', !ident);
+    marcarCampoAuth('#l_email', cadastro && !email);
+    marcarCampoAuth('#l_senha', !senha);
+    if (!ident || !senha || (cadastro && !email)) {
+      throw new Error(cadastro ? 'Preencha nome, e-mail e senha.' : 'Preencha seu nome de usuário ou e-mail e a senha.');
+    }
+    if (cadastro && $('#l_senha2').value !== senha) {
+      marcarCampoAuth('#l_senha2', true);
+      throw new Error('As senhas não conferem.');
     }
     limparErrosAuth();
     if (window.TikMusicAuth) {
       const raw = cadastro
-        ? TikMusicAuth.registrar(nome, email, senha, $('#l_conv').value.trim())
-        : TikMusicAuth.entrar(email, senha);
+        ? TikMusicAuth.registrar(ident, email, senha, convite)
+        : TikMusicAuth.entrar(ident, senha);
       const online = JSON.parse(raw);
       if (!online.ok) throw new Error(online.erro || 'Não foi possível autenticar na Supabase.');
       // Vincula o SQLite ao UUID real do Auth. A senha não é duplicada no banco local.
       const token = TikMusicAuth.obterAccessToken();
-      const local = await fetch('/api/auth/supabase', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + token}, body:JSON.stringify({nome,senha})});
+      // No login por e-mail o nome local vem do perfil (metadata); o @ digitado vai sempre.
+      const corpo = cadastro || !ehEmail(ident) ? {nome: ident, senha} : {senha};
+      const local = await fetch('/api/auth/supabase', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + token}, body:JSON.stringify(corpo)});
       const localData = await local.json();
       if (!local.ok) throw new Error(localData.erro || 'Não foi possível preparar o perfil local do bot.');
     } else {
-      const body = {nome, senha, convite: $('#l_conv').value.trim()};
+      const body = cadastro ? {nome: ident, email, senha, convite} : {nome: ident, senha};
       const r = await fetch(rota, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
       const d = await r.json();
       if (!r.ok) throw new Error(d.erro || 'Não foi possível entrar.');
     }
-    $('#l_err').textContent = ''; $('#l_senha').value = '';
+    $('#l_err').textContent = ''; $('#l_senha').value = ''; $('#l_senha2').value = '';
     iniciar();
   } catch (e) {
     const msg = e.message || 'Não foi possível conectar ao servidor.';
@@ -381,11 +391,14 @@ function marcarCampoAuth(sel, invalido) {
   el.setAttribute('aria-invalid', invalido ? 'true' : 'false');
 }
 function limparErrosAuth() {
-  ['#l_nome', '#l_email', '#l_senha', '#l_conv'].forEach(sel => marcarCampoAuth(sel, false));
+  ['#l_nome', '#l_email', '#l_senha', '#l_senha2', '#l_conv'].forEach(sel => marcarCampoAuth(sel, false));
 }
 function aplicarModoAuth(modo) {
   const card = document.querySelector('#login .card');
   if (!card) return;
+  // Trocar de aba não deve perder o que já foi digitado: o e-mail serve de identificador.
+  const email = $('#l_email').value.trim();
+  if (modo === 'entrar' && email && !$('#l_nome').value.trim()) $('#l_nome').value = email;
   card.dataset.authmode = modo;
   $$('#login .auth-mode').forEach(b => {
     const on = b.dataset.authmodeBtn === modo;
@@ -395,12 +408,21 @@ function aplicarModoAuth(modo) {
   const dica = $('#l_hint');
   if (dica) dica.textContent = modo === 'criar'
     ? 'Crie sua conta com nome, e-mail, senha e o código de convite.'
-    : 'Entre com seu nome de usuário e senha.';
+    : 'Entre com seu nome de usuário ou e-mail.';
+  $('#l_senha2').value = '';
   limparErrosAuth();
   $('#l_err').textContent = '';
 }
 $$('#login .auth-mode').forEach(b => b.addEventListener('click', () => aplicarModoAuth(b.dataset.authmodeBtn)));
-['#l_nome', '#l_email', '#l_senha', '#l_conv'].forEach(sel => {
+$$('#login .eye').forEach(b => b.addEventListener('click', () => {
+  const campo = document.getElementById(b.dataset.olho);
+  if (!campo) return;
+  const mostrar = campo.type === 'password';
+  campo.type = mostrar ? 'text' : 'password';
+  b.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
+  b.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+}));
+['#l_nome', '#l_email', '#l_senha', '#l_senha2', '#l_conv'].forEach(sel => {
   const el = $(sel);
   if (!el) return;
   el.addEventListener('input', () => {
@@ -412,7 +434,8 @@ $$('#login .auth-mode').forEach(b => b.addEventListener('click', () => aplicarMo
 /* ----- recuperação de senha (Supabase) ----- */
 let recEmail = '';
 function abrirRecuperacao() {
-  recEmail = $('#l_email').value.trim();
+  const ident = $('#l_nome').value.trim();
+  recEmail = $('#l_email').value.trim() || (ehEmail(ident) ? ident : '');
   $('#rec_email').value = recEmail;
   $('#rec_passo1').classList.remove('hide');
   $('#rec_passo2').classList.add('hide');
@@ -423,7 +446,10 @@ function abrirRecuperacao() {
 }
 function fecharRecuperacao() {
   $('#recuperar').classList.add('hide');
-  if (recEmail) $('#l_email').value = recEmail;
+  if (recEmail) {
+    if (document.querySelector('#login .card').dataset.authmode === 'criar') $('#l_email').value = recEmail;
+    else $('#l_nome').value = recEmail;
+  }
   mostrarLogin();
 }
 /* O backend responde {"erro": "..."} e a ponte nativa {"ok":false,...}: os dois são falha. */
@@ -1769,7 +1795,12 @@ document.addEventListener('click', async e => {
     toast(err.message || 'Não foi possível tocar esta faixa.', 'err');
   } finally { tocar.disabled = false; }
 });
-$('#l_senha').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bentrar').click(); });
+// Enter envia o formulário do modo visível (entrar ou criar conta).
+['#l_senha', '#l_senha2'].forEach(sel => $(sel).addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const criar = document.querySelector('#login .card').dataset.authmode === 'criar';
+  (criar ? $('#bcriar') : $('#bentrar')).click();
+}));
 
 $('#qlib').addEventListener('input', () => logado && loadLib());
 $('#vol').addEventListener('input', e => { e.target.style.setProperty('--v', e.target.value / 1.3 + '%'); $('#volv').textContent = e.target.value + '%'; });
