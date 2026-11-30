@@ -1,0 +1,18 @@
+/* 4.0 — Ajustes finais de design (ÚLTIMA camada incondicional).
+
+   Como o CSS do app é montado em camadas, a ÚLTIMA regra com a mesma
+   especificidade vence. Por isso, para mudar a aparência, coloque as regras
+   AQUI, no fim deste arquivo: elas são carregadas depois de painel.css e de
+   todas as vybe-3*.css e, portanto, sobrescrevem o que estava antes.
+
+   Regras:
+   - Escreva as regras no fim do arquivo (o que vem depois vence).
+   - Use um seletor com especificidade igual ou maior que a regra que você
+     está tentando sobrescrever. Ex.: para vencer "#tab-fila .home-tile",
+     use "#tab-fila .home-tile" ou algo mais específico.
+   - Só recorra a !important quando não houver seletor melhor; evite empilhar.
+
+   A camada vybe-3-compat.css continua sendo carregada depois desta de
+   propósito: ela só age em WebView antiga (sem color-mix), como rede de
+   segurança, e não interfere no design em aparelhos atuais.
+*/

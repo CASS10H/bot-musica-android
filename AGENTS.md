@@ -623,3 +623,22 @@
   Auditoria de layout: `/workspace/tools/py311/bin/python .agent_tmp/social_audit.py`
   (7 telas × 7 resoluções; falha se houver rolagem horizontal, elemento fora da tela,
   conteúdo atrás do mini player/barra ou rótulo cortado no menu).
+
+## Onde editar o design (cascata CSS) — importante
+- O painel carrega **10 folhas em camadas**, nesta ordem: `painel.css`, `vybe-3.css`,
+  `vybe-3-2.css` … `vybe-3-8.css`, `vybe-4.css`, `vybe-3-compat.css`.
+- A **última regra com a mesma especificidade vence**. Por isso, editar `painel.css`
+  (primeira camada) quase nunca muda a tela: as camadas `vybe-3*`/`vybe-4` sobrescrevem.
+  Sintoma clássico: "mexo no CSS e nada muda".
+- **Para mudar a aparência, escreva as regras no fim de `css/vybe-4.css`** (última camada
+  incondicional). Use um seletor com especificidade igual ou maior que a regra que está
+  sendo sobrescrita (ex.: `#tab-fila .home-tile`, não `.home-tile`); `!important` só se
+  não houver seletor melhor.
+- `vybe-3-compat.css` fica por último de propósito: só age em WebView antiga
+  (`@supports not (background: color-mix(...))`) e não interfere nos aparelhos atuais.
+- No **celular**, os assets são copiados do APK para `filesDir/bot-musica` no
+  `BotService.onCreate` (`copyAssets`). Editar o fonte **não** muda o app instalado:
+  é preciso **recompilar o APK e reinstalar** (o serviço recopia os assets ao iniciar).
+- No **PC/servidor local**, o backend serve a cópia em `BOT_DATA_DIR/bot-musica`, não o
+  fonte em `app/src/main/assets`. Depois de editar o CSS/HTML, copie para a pasta de dados
+  (ex.: `cp -r app/src/main/assets/bot-musica/* /tmp/vybe-demo/`) e recarregue.

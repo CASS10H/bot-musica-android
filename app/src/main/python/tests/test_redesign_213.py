@@ -109,6 +109,13 @@ class CamadasV3Tests(unittest.TestCase):
         posicoes = [html.index(f'css/{n}"') for n in ["painel.css", "vybe-3.css", "vybe-3-8.css"]]
         self.assertEqual(posicoes, sorted(posicoes))
 
+    def test_camada_de_ajustes_carrega_depois_das_3x(self):
+        """vybe-4.css é a última camada incondicional: precisa vencer as vybe-3*."""
+        self.assertTrue((self.RAIZ / "css" / "vybe-4.css").is_file())
+        html = (self.RAIZ / "painel.html").read_text(encoding="utf-8")
+        self.assertLess(html.index("vybe-3-8.css"), html.index("vybe-4.css"))
+        self.assertLess(html.index("vybe-4.css"), html.index("vybe-3-compat.css"))
+
     def test_camadas_sao_so_css(self):
         for arquivo in sorted((self.RAIZ / "css").glob("vybe-3*.css")):
             texto = arquivo.read_text(encoding="utf-8")
