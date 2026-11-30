@@ -7,8 +7,12 @@ Bot de pedidos de música para lives do TikTok. Backend Python + painel HTML rod
 
 **Pelo GitHub Actions (este repositório):**
 1. Faça push para o GitHub (branch `main`).
-2. Aba **Actions** → workflow **Build VYBE APK**.
-3. Baixe o artefato **VYBE-debug** (`VYBE-debug.apk`) e instale no celular.
+2. Aba **Actions** → workflow **TIKMUSIC - validar e compilar APK**.
+3. Baixe o artefato **TIKMUSIC-APKs-&lt;número da execução&gt;** (APK de debug e de release).
+
+A versão publicada para os usuários fica em **Releases** (`v1.0` em diante). O app
+consulta `https://github.com/CASS10H/bot-musica-android/releases/latest/download/versoes.json`
+e se atualiza sozinho quando o `code` publicado é maior que o instalado.
 
 **Pelo Compilador Universal:** envie este conteúdo como `input/project.zip`
 (o APK sai como `VYBE-release.apk`, já assinado com a chave de debug, instalável).
@@ -19,7 +23,7 @@ Veja `ALTERACOES.md` para o que mudou nesta versão.
 ## Supabase (1.2.0)
 A tela Android usa a ponte nativa `TikMusicAuth` para chamar a Edge Function `register-with-invite` e o endpoint de senha do Supabase Auth. A Publishable Key está no APK (ela é pública); nunca adicione `service_role` ou segredo administrativo ao aplicativo. Tokens retornados são gravados com AES-GCM usando chave do Android Keystore.
 
-Cadastro: nome de usuário (3–20 caracteres), e-mail, senha (mínimo 8 caracteres) e um código de convite gerado por uma conta administradora (veja "Convites únicos" no fim deste arquivo). Login: e-mail e senha. Após a autenticação online, o app cria/abre a sessão SQLite local e sincroniza perfil, ajustes, favoritos, playlists, faixas e histórico com o Supabase; o SQLite continua sendo o cache local que mantém o player funcionando sem rede.
+Cadastro: nome de usuário (3–20 caracteres), e-mail, senha (mínimo 8 caracteres) e um código de convite gerado por uma conta administradora (veja "Convites únicos" no fim deste arquivo). Login: e-mail **ou** nome de usuário e senha. Após a autenticação online, o app cria/abre a sessão SQLite local e sincroniza perfil, ajustes, favoritos, playlists, faixas e histórico com o Supabase; o SQLite continua sendo o cache local que mantém o player funcionando sem rede.
 
 
 ## Atualização 1.4.1 — mixes automáticos e capas de playlists

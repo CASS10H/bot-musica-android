@@ -727,3 +727,21 @@
 - Ajustes de layout da mesma leva: capa do cartão do trilho em `width:100%` +
   `aspect-ratio:1` (`.rail .mc .cv`, `.grid .mc .cv`) para o botão de play não sair do
   quadrado, e `.search-hint .sh-item` em grade `20px 1fr` com fio entre os itens.
+
+## 1.0 — numeração reiniciada (code 81)
+- `version.json` passou a `{"versao":"1.0","code":81}`: a versão comercial é 1.0, mas o
+  `code` continua a série antiga (80 → 81) porque é ele que o atualizador compara
+  (`atualizacoes._maior`). Nunca reaproveite um `code` já publicado.
+- `ferramentas/publicar.py` aceita versão de dois números (`VYBE-1.0.apk`).
+- Os releases e tags antigos (v1.7.6, v1.8.4-design, v2.14.0, v2.15.0, v2.16.0) foram
+  apagados; o único release é `v1.0`, com `VYBE-1.0.apk`, `.sha256`, `versoes.json` e
+  `VYBE-1.0-fonte.zip` (`git archive` do HEAD).
+- O `main` do GitHub estava com um histórico antigo e desconectado ("Primeiro upload do
+  bot de música"). Foi substituído pelo histórico local com
+  `git push --force-with-lease=main:<sha> origin master:main`; nada existia só lá
+  (o `gh-pages` é independente e só tem a página de redefinir senha).
+- CI (`.github/workflows/build-apk.yml`): `android-actions/setup-android@v3` quebra nas
+  imagens novas (`sdkmanager: Failed to find package 'tools'`). O passo agora usa o SDK
+  do runner (`ANDROID_SDK_ROOT`) e instala só `platforms;android-35` +
+  `build-tools;35.0.0`. Como `.chaves/` não vai para o repositório, o build do CI roda
+  com `VYBE_ALLOW_DEBUG_SIGN=1` (o APK de release publicado é assinado localmente).
