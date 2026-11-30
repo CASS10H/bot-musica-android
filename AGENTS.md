@@ -704,6 +704,8 @@
   com `@` vai ao `grant_type=password` do Auth; sem `@` vai ao
   `POST /functions/v1/login-with-handle`, que resolve `profiles.handle` → e-mail e deixa
   o Auth validar a senha (a função nunca compara senha nem devolve e-mail).
+- Contrato da função: `{"handle": "...", "password": "..."}` (não `senha`). O corpo
+  devolvido em 200 é o da rota `token?grant_type=password` do Auth (access/refresh/user).
 - Deploy da função: `npx supabase functions deploy login-with-handle --no-verify-jwt
   --project-ref fpqzxqkgkpkbykfceihb --yes` (com `SUPABASE_ACCESS_TOKEN`). Sem Docker
   o CLI sobe o `index.ts` direto, sem bundling.
@@ -719,6 +721,9 @@
   e-mail.
 - Testes: `tests/test_acesso_216.py` (marcação do HTML, JS, Kotlin, função Deno e login
   local sem acento).
+- Ao testar convite pela API de management: `convites.criado_por` é NOT NULL (use o id
+  de um perfil real) e o código precisa de 6 a 20 caracteres `[A-Z0-9-]`. Apague a conta
+  de teste com `delete from auth.users where email='...'` (o perfil cai em cascata).
 - Ajustes de layout da mesma leva: capa do cartão do trilho em `width:100%` +
   `aspect-ratio:1` (`.rail .mc .cv`, `.grid .mc .cv`) para o botão de play não sair do
   quadrado, e `.search-hint .sh-item` em grade `20px 1fr` com fio entre os itens.
