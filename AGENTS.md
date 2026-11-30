@@ -774,3 +774,9 @@
   sha256 68ae52…) e ela precisa de backup fora do repositório. Consequência: a
   1.0.1 não instala por cima da 1.0 — uma desinstalação é necessária; daqui em
   diante as versões instalam por cima umas das outras.
+
+### Publicação 1.0.1 (30/11/2026)
+- Commit `f6a9318` no `main`; release `v1.0.1` com tag no mesmo commit.
+- Assets: `VYBE-1.0.1.apk` (48.229.613 B, sha256 `b1602409…1f30fb`),
+  `VYBE-1.0.1.apk.sha256`, `versoes.json` (1.0/81 + 1.0.1/82) e `VYBE-1.0.1-fonte.zip`.
+- Manifesto conferido pela URL real: instalado 81 recebe 1.0.1; instalado 82 não recebe nada.
