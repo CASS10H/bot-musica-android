@@ -664,3 +664,18 @@
 - No **PC/servidor local**, o backend serve a cópia em `BOT_DATA_DIR/bot-musica`, não o
   fonte em `app/src/main/assets`. Depois de editar o CSS/HTML, copie para a pasta de dados
   (ex.: `cp -r app/src/main/assets/bot-musica/* /tmp/vybe-demo/`) e recarregue.
+
+## Design 1.8.4 + camada de adaptação (4.1.0+)
+- `painel.html` carrega `css/design-1-8-4.css` (visual oficial) e, logo depois,
+  `css/vybe-1-8-4-adapt.css` (telas/funções que o 1.8.4 não tinha: Social, Perfil,
+  Arquivos, Sistema, Downloads, Playlist, Importar).
+- As camadas antigas (`painel.css`, `vybe-3*`, `vybe-4*`) ficam no disco para
+  rollback, mas fora do HTML. Os testes `tests/test_design_40.py` e
+  `tests/test_redesign_213.py` travam a ordem base → adaptação e a ausência das antigas.
+- A adaptação é gerada a partir de `painel.css` mantendo só seletores com classe nova
+  (classes que o 1.8.4 não conhece), com media queries preservadas — regra de tela
+  estreita fora de `@media` vaza para o desktop (foi o caso do rótulo "Publicar").
+- `:root` da adaptação mapeia tokens antigos (`--txt`, `--dim`, `--acc`, `--ease`).
+- O 1.8.4 não usa `color-mix`, então `vybe-3-compat.css` não é mais necessário.
+- Testes: `pip install -r app/src/main/python/requirements.txt` e
+  `cd app/src/main/python && python3 -m unittest discover -s tests`.
