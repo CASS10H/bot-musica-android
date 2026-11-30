@@ -1,0 +1,158 @@
+/* VYBE 4.0 — Design System PULSO (camada final, carregada por último).
+
+   Enquanto esta folha não cobrir 100% das telas, ela é uma CAMADA de
+   sobreposição: o que não estiver aqui continua com o estilo das folhas
+   anteriores. Por isso a migração é não destrutiva. Quando houver paridade,
+   as folhas antigas podem sair da cadeia de <link>.
+
+   1. Tokens · 2. Base/tipografia · 3. Casca · 4. Componentes · 5. Telas
+   6. Player/sheets · 7. Movimento/responsivo · 8. Utilitários
+   ========================================================================== */
+
+/* ---------- 1. Tokens ---------- */
+:root{
+  --bg:#060809;--base:#0B0F10;--s1:#101617;--s2:#161D1F;--s3:#1E2729;--s4:#273234;
+  --tx:#F2F6F4;--mu:#A4B0AB;--mu2:#6F7C77;
+  --ln:rgba(244,247,246,.07);--ln2:rgba(244,247,246,.12);
+  --ac:#2BD98A;--ac2:#17B873;--onac:#04140D;
+  --acglow:rgba(43,217,138,.18);--acsoft:rgba(43,217,138,.12);--ac-text:#17B873;
+  --ok:#2BD98A;--wr:#F2C14E;--danger:#FF6B6B;--info:#6EC8FF;
+  --acgrad:linear-gradient(135deg,#3CE79A 0%,#17B873 100%);
+  --r-xs:8px;--r-sm:10px;--r:14px;--r-lg:20px;--r-xl:28px;--r-pill:999px;
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-7:32px;--sp-8:40px;
+  --dur-1:140ms;--dur-2:220ms;--dur-3:320ms;--ease:cubic-bezier(.2,.7,.2,1);
+  --nav:64px;--mini:62px;
+}
+html[data-claro="1"]{--ac-text:#0E7A4D;--acglow:rgba(23,184,115,.16);--acsoft:rgba(23,184,115,.10)}
+
+/* ---------- 2. Base e tipografia ---------- */
+body{letter-spacing:-.004em;background:var(--bg);color:var(--tx)}
+h1,h2,h3{letter-spacing:-.03em;text-wrap:balance}
+h1{font-weight:800}
+.gd,.mut{color:var(--mu2);text-wrap:pretty}
+.num,.vfp-progress span,#vmp-time,.dlcount{font-variant-numeric:tabular-nums}
+
+/* ---------- 3. Casca ---------- */
+.top{background:color-mix(in srgb,var(--base) 86%,transparent);backdrop-filter:blur(16px) saturate(1.2);
+  border-bottom:1px solid var(--ln)}
+.top h2{font-weight:700;letter-spacing:-.02em}
+.mark i{background:var(--onac);border-radius:2px}
+#con{color:var(--mu2)}
+main{padding-bottom:calc(var(--nav) + var(--mini) + env(safe-area-inset-bottom))}
+
+/* dock de navegação */
+.tabs{background:color-mix(in srgb,var(--base) 92%,transparent);backdrop-filter:blur(18px) saturate(1.2);
+  border-top:1px solid var(--ln);height:auto;min-height:var(--nav);
+  padding:6px var(--inset-r,0) calc(6px + env(safe-area-inset-bottom)) var(--inset-l,0)}
+.tabs button{position:relative;gap:3px;font-size:10.5px;font-weight:600;letter-spacing:.01em;
+  color:var(--mu);border-radius:var(--r-sm);transition:color var(--dur-1) var(--ease)}
+.tabs button .ic{width:22px;height:22px}
+.tabs button.on{color:var(--tx)}
+.tabs button.on:before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:22px;height:3px;border-radius:0 0 3px 3px;background:var(--acgrad);box-shadow:0 0 12px var(--acglow)}
+
+/* mini player */
+.vybe-mini-player{background:var(--s2);border:1px solid var(--ln);border-radius:var(--r);
+  box-shadow:0 12px 30px rgba(0,0,0,.38)}
+.vybe-mini-player:before{background:var(--acgrad);height:2px;opacity:.9}
+.vmp-cover{border-radius:var(--r-xs)}
+#vmp-play{background:var(--acgrad);color:var(--onac);border-radius:var(--r-pill)}
+
+/* ---------- 4. Componentes ---------- */
+/* botões */
+button.p{background:var(--acgrad);color:var(--onac);font-weight:700;border-radius:var(--r-pill);
+  box-shadow:0 10px 24px var(--acglow)}
+button.p:hover{filter:brightness(1.06)}
+button{transition:transform var(--dur-1) var(--ease),background var(--dur-1),color var(--dur-1),filter var(--dur-1)}
+button:active{transform:scale(.98)}
+button.secondary{border:1px solid var(--ln2);color:var(--tx);background:none;border-radius:var(--r-pill)}
+.link-btn{border:1px solid var(--ln2);border-radius:var(--r-pill);color:var(--mu)}
+.chip,.search-filter,.smart-chips button{border-radius:var(--r-pill);border:1px solid var(--ln2);background:var(--s2);color:var(--tx)}
+.chip.on,.search-filter.on,.smart-chips button.on{background:var(--acgrad);color:var(--onac);border-color:transparent}
+.seg{background:var(--s2);border-radius:var(--r-pill);padding:3px;border:1px solid var(--ln)}
+.seg button{border-radius:var(--r-pill)}
+.seg button.on{background:var(--s1);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+
+/* campos */
+input,select,textarea{background:var(--s2);border:1px solid var(--ln);border-radius:var(--r-sm);color:var(--tx)}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--acsoft);outline:none}
+
+/* foco visível acessível */
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+/* superfícies/listas: profundidade por camadas, sem sombra em card */
+.mc .cv,.rail .mc .cv{border-radius:var(--r);border:1px solid var(--ln)}
+.mc-t{letter-spacing:-.01em}
+.playlist-row,.pl-track,.tray-row,.download-row{border-bottom:1px solid var(--ln)}
+.empty{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-lg);color:var(--mu)}
+.sk{background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));border-radius:var(--r-sm)}
+
+/* toasts e avisos */
+.toast{background:var(--s3);color:var(--tx);border:1px solid var(--ln2);border-radius:var(--r-sm);
+  box-shadow:0 14px 34px rgba(0,0,0,.45)}
+#conexao-aviso{background:var(--wr);color:#20180a;border-radius:var(--r-sm)}
+
+/* "Mais" */
+.more-grid{gap:var(--sp-3)}
+.more-item{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r)}
+.more-item:hover{background:var(--s2)}
+
+/* ---------- 5. Telas ---------- */
+/* Início */
+#tab-fila .home-top{margin-bottom:var(--sp-6)}
+#tab-fila .home-top .eyebrow{color:var(--ac-text);letter-spacing:.14em;font-weight:700}
+#tab-fila .home-tile{border-bottom:1px solid var(--ln)}
+#tab-fila .home-tile .ht-play{background:var(--s2);color:var(--tx)}
+#tab-fila .home-tile:first-child{border-radius:var(--r-xl)}
+#tab-fila .home-tile:first-child .ht-play{background:var(--acgrad);color:var(--onac)}
+#tab-fila .rail .mc .cv{aspect-ratio:1}
+
+/* Busca */
+#tab-search .search-row input{border-radius:var(--r-pill);background:var(--s2)}
+#tab-search .search-row button.p{border-radius:var(--r-pill)}
+
+/* Biblioteca */
+#tab-bib .mix-card{border-top:1px solid var(--ln);background:none}
+#tab-bib .mix-card button{border-radius:var(--r-pill);border:1px solid var(--ln2);color:var(--tx)}
+#tab-bib .mix-card button:hover{border-color:var(--ac);color:var(--ac-text)}
+#tab-bib .library-add{background:var(--acgrad);color:var(--onac);border-radius:var(--r)}
+
+/* Downloads */
+#tab-downloads .dl-head{background:none;border:0}
+#tab-downloads .offline-mode-row,#tab-downloads .dl-space{border-top:1px solid var(--ln)}
+
+/* Social */
+#tab-social .soc-nav button{color:var(--mu)}
+#tab-social .soc-nav button.on{color:var(--tx)}
+#tab-social .soc-post{border-bottom:1px solid var(--ln)}
+#tab-social .soc-pub{background:var(--acgrad);color:var(--onac);border-radius:var(--r-sm)}
+
+/* Configurações / Sistema */
+#tab-cfg .cfg-group,#tab-sis .sis-group{border-top:1px solid var(--ln)}
+.sw.on{background:var(--ac)}
+.sw.on:after{background:var(--onac)}
+
+/* ---------- 6. Player e sheets ---------- */
+#vybe-fullplayer:before{background:var(--s1);border-top:1px solid var(--ln);border-radius:var(--r-xl) var(--r-xl) 0 0}
+.vfp-controls .main-play{background:var(--acgrad)!important;color:var(--onac);border-radius:var(--r-lg);
+  box-shadow:0 12px 32px var(--acglow)}
+.vfp-track i{background:var(--acgrad)}
+.vfp-meta b{letter-spacing:-.03em}
+.tray-sheet,#psheet .sheet,#cat-sheet .sheet{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-xl) var(--r-xl) 0 0}
+.tray-grip{background:var(--ln2)}
+
+/* ---------- 7. Movimento e responsivo ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+/* ---------- 8. Utilitários ---------- */
+/* No painel, .g = "crescer". O vybe-3-7.css (chat) redefine .g como "presente"
+   (fundo verde); aqui restauramos o utilitário para não pintar spans vazios. */
+.g{flex:1;min-width:0;background:none;border:0;padding:0}
+.v-pulse{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.v-pulse i{width:3px;background:var(--ac);border-radius:2px;animation:v-pulse 1s var(--ease) infinite}
+.v-pulse i:nth-child(1){height:60%}
+.v-pulse i:nth-child(2){height:100%;animation-delay:.15s}
+.v-pulse i:nth-child(3){height:45%;animation-delay:.3s}
+@keyframes v-pulse{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1)}}

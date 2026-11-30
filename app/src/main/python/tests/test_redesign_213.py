@@ -206,11 +206,11 @@ class CamadaFinalTests(unittest.TestCase):
         self.assertIn("#vybe-fullplayer{left:50%;right:auto;transform:translateX(-50%);width:min(560px,100%)", self.V4)
         self.assertIn("@media(min-width:900px)", self.V4)
 
-    def test_versao_resetada_para_1_0(self):
+    def test_versao_4_0_0(self):
         import json
         v = json.loads((pathlib.Path(__file__).resolve().parents[5] / "version.json").read_text(encoding="utf-8"))
-        self.assertEqual(v["versao"], "1.0")
-        self.assertEqual(v["code"], 1)
+        self.assertEqual(v["versao"], "4.0.0")
+        self.assertEqual(v["code"], 78)
 
 
 if __name__ == "__main__":

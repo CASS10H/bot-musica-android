@@ -649,8 +649,15 @@
   (licença OFL em `fonts/LICENSE.txt`), aplicada por `@font-face` e `--f` no bloco `4.4`.
   O painel é servido por HTTP, então o backend expõe `GET /fonts/{nome}` (só minúsculas);
   ao adicionar outra fonte, registre a rota e o `@font-face`.
+- **Camada VYBE 4.0 PULSO**: `css/vybe-4-0.css` é carregada por último (depois de
+  `vybe-3-compat.css`) e marca `data-vybe="4"` no `<html>`. É uma camada de
+  sobreposição: enquanto não cobrir todas as telas, o que falta continua com as
+  folhas antigas (migração não destrutiva). Tokens: jade `--ac:#2BD98A`, `--acgrad`,
+  escala `--sp-*`, `--dur-*`/`--ease`, `--r-*`. Corrige a colisão `.g`: no painel é
+  "crescer" (`flex:1`), mas `vybe-3-7.css` (chat) define `.g` como "presente" (fundo
+  verde) — a camada restaura o utilitário.
 - **Versão**: `version.json` na raiz é a fonte única (Gradle e PC leem o mesmo arquivo);
-  está em `1.0` / `code 1`.
+  está em `4.0.0` / `code 78`.
 - No **celular**, os assets são copiados do APK para `filesDir/bot-musica` no
   `BotService.onCreate` (`copyAssets`). Editar o fonte **não** muda o app instalado:
   é preciso **recompilar o APK e reinstalar** (o serviço recopia os assets ao iniciar).
