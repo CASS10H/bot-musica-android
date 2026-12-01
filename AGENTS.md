@@ -780,3 +780,11 @@
 - Assets: `VYBE-1.0.1.apk` (48.229.613 B, sha256 `b1602409…1f30fb`),
   `VYBE-1.0.1.apk.sha256`, `versoes.json` (1.0/81 + 1.0.1/82) e `VYBE-1.0.1-fonte.zip`.
 - Manifesto conferido pela URL real: instalado 81 recebe 1.0.1; instalado 82 não recebe nada.
+
+### Pacote de fontes dos releases
+- `ferramentas/empacotar_fonte.py --versao X --ref <tag|HEAD> --saida ...` monta o
+  `VYBE-X-fonte.zip` a partir do git e **descarta os `*.md`** (README, ALTERACOES,
+  ETAPA-*, AGENTS, docs/, supabase/LEIA-ME.md). O release leva só o código.
+- As anotações continuam no repositório; se um dia virarem ruído lá também, mover
+  para `docs/` antes de apagar, porque `bot.py` cita `supabase/LEIA-ME.md` numa mensagem.
+- Os pacotes de v1.0 e v1.0.1 já foram regravados sem as anotações (170/171 arquivos).
