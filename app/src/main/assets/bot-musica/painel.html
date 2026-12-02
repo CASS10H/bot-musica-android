@@ -259,6 +259,23 @@
     <div id="descobertas" class="rail"><div class="empty"><b>Procurando fora da sua biblioteca…</b></div></div>
   </section>
 
+  <section class="shelf hide" id="reco-cold">
+    <div class="rec-head"><h2>Escolha 3 artistas ou gêneros</h2></div>
+    <p class="gd">Sua biblioteca ainda está vazia. Diga de onde começar e o VYBE monta as primeiras descobertas.</p>
+    <label for="reco-cold-q">Artista ou gênero</label>
+    <div class="reco-cold-row">
+      <input id="reco-cold-q" type="text" placeholder="Artista ou gênero" autocomplete="off" spellcheck="false">
+      <button type="button" class="p" id="reco-cold-add">Escolher</button>
+    </div>
+    <div id="reco-cold-sug" class="reco-chips"></div>
+    <div id="reco-cold-chips" class="reco-chips"></div>
+  </section>
+
+  <section class="shelf hide" id="reco-radio-shelf">
+    <div class="rec-head"><h2>Rádio rápida</h2><span class="mut g">Toque para começar por um artista ou gênero</span></div>
+    <div id="reco-chips" class="reco-chips"></div>
+  </section>
+
   <section class="shelf">
     <div class="rec-head"><h2>Tocadas recentemente</h2><button type="button" class="link-btn" data-tab="bib">Mostrar tudo</button></div>
     <div id="shelf-recentes" class="rail"></div>
@@ -763,6 +780,26 @@
       <div class="gp"><svg class="ic"><use href="#i-users"/></svg><h2>Perfil social</h2></div>
       <p class="gd">Bio, @, privacidade e o que você compartilha agora ficam no seu perfil, dentro do Social.</p>
       <button type="button" class="cfg-atalho-btn" id="cfg-abrir-perfil"><span class="cfg-atalho-av" id="cfg-eu-avatar"></span><span><b id="cfg-eu-nome">Meu perfil</b><small id="cfg-eu-handle">@—</small></span><svg class="ic"><use href="#i-chevron"/></svg></button>
+    </div>
+    <div class="card" id="reco-card">
+      <div class="gp"><svg class="ic"><use href="#i-disc"/></svg><h2>Recomendações</h2></div>
+      <p class="gd">Como o VYBE escolhe o que sugerir. Vale para esta conta e pode mudar quando quiser.</p>
+      <label for="reco_modo">Modo</label>
+      <select id="reco_modo">
+        <option value="familiar">Familiar — o que você já gosta</option>
+        <option value="equilibrado">Equilibrado — conhecido e novidade</option>
+        <option value="explorar">Explorar — quero coisa nova</option>
+      </select>
+      <label for="reco_diversidade">Diversidade</label>
+      <select id="reco_diversidade">
+        <option value="baixa">Baixa — pode repetir artista</option>
+        <option value="media">Média (padrão)</option>
+        <option value="alta">Alta — um artista por vez</option>
+      </select>
+      <label class="reco-check" for="reco_descobertas"><input type="checkbox" id="reco_descobertas"><span>Mostrar descobertas fora da biblioteca</span></label>
+      <div class="reco-banidos"><span class="mut g">Artistas banidos</span><div id="reco-banidos" class="reco-chips"></div></div>
+      <div class="row" style="margin-top:12px"><button class="p" id="reco-salvar"><svg class="ic"><use href="#i-check"/></svg>Salvar</button><button type="button" class="link-btn" id="reco-recomecar">Recomeçar meu gosto</button></div>
+      <span id="reco_st" class="mut g"></span>
     </div>
     <div class="card" id="aparencia-card">
       <div class="gp"><svg class="ic"><use href="#i-disc"/></svg><h2>Aparência</h2></div>

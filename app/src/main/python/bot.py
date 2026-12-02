@@ -47,9 +47,14 @@ from conta_supabase import Conta, ContaError, eh_admin
 from downloads import GerenciadorDownloads
 from spotdl_bridge import SpotDLBridge, SpotDLIndisponivel, SpotDLProvider
 from audio_providers import WikimediaCommonsProvider, ProviderError
-from catalogo import (ErroCatalogo, artistas_relacionados as catalogo_relacionados,
+from catalogo import (ErroCatalogo, albuns_do_artista as catalogo_albuns,
+                      artistas_relacionados as catalogo_relacionados,
                       buscar as catalogo_buscar, detalhe as catalogo_detalhe,
-                      faixas_do_artista as catalogo_faixas_artista)
+                      faixas_do_album as catalogo_faixas_album,
+                      faixas_do_artista as catalogo_faixas_artista,
+                      faixas_por_genero as catalogo_faixas_genero,
+                      generos as catalogo_generos,
+                      generos_do_artista as catalogo_generos_artista)
 import spotify_lookup
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
@@ -78,6 +83,9 @@ STREAMING = os.getenv("BOT_STREAMING", "1") != "0"   # streaming é o padrão; B
 SPOTDL = SpotDLBridge()  # serviço auxiliar de identificação e download (manual e automático)
 SPOTDL_PROVIDER = SpotDLProvider(SPOTDL)
 DOWNLOADS_SIMULTANEOS = 2
+
+# Autoplay como rádio: mantém esta folga na fila para não haver silêncio entre faixas.
+AUTOPLAY_FOLGA = 3
 
 CFG_PADRAO = {"max_duracao": 600, "max_por_pessoa": 3, "votos_pular": 3,
               "bloqueadas": [], "mods": [], "autoplay": True, "volume": 80,
@@ -187,8 +195,14 @@ def montar_backup(uid):
                   "ultima": float(r["ultima"] or 0)} for r in db.execute(
         "SELECT f.id vid,f.titulo,f.artista,f.duracao,b.tocadas,b.ultima FROM biblioteca b "
         "JOIN faixas f ON f.id=b.vid WHERE b.uid=? AND b.tocadas>0 ORDER BY b.ultima DESC", (uid,)).fetchall()]
+    try:
+        prefs = recomendador.preferencias(db, uid)
+        banidos = sorted(recomendador.artistas_banidos(db, uid))
+    except sqlite3.Error:
+        prefs, banidos = {}, []
     return {"app": "VYBE", "versao_backup": BACKUP_VERSAO, "exportado_em": utc_iso(),
-            "playlists": playlists, "favoritas": favoritas, "historico": historico}
+            "playlists": playlists, "favoritas": favoritas, "historico": historico,
+            "recomendacoes": {"preferencias": prefs, "banidos": banidos}}
 
 
 def pasta_backups(uid):
@@ -325,6 +339,18 @@ def restaurar_backup(uid, dados):
             db.execute("INSERT INTO biblioteca(uid,vid,tocadas,ultima,favorita) VALUES(?,?,?,?,0)",
                        (uid, faixa["vid"], tocadas, ultima))
         resumo["historico"] += 1
+    reco = dados.get("recomendacoes") if isinstance(dados.get("recomendacoes"), dict) else {}
+    prefs = reco.get("preferencias") if isinstance(reco.get("preferencias"), dict) else {}
+    dados_prefs = {k: v for k, v in prefs.items() if k in recomendador.PREFERENCIAS_PADRAO}
+    if dados_prefs:
+        try:
+            recomendador.salvar_preferencias(db, uid, dados_prefs)
+            resumo["preferencias"] = len(dados_prefs)
+        except (ValueError, sqlite3.Error):
+            resumo["ignorados"] += 1
+    for artista in reco.get("banidos") or []:
+        if recomendador.banir_artista(db, uid, str(artista)):
+            resumo["banidos"] = resumo.get("banidos", 0) + 1
     db.commit()
     return resumo
 
@@ -1161,62 +1187,126 @@ class Sessao:
         self.acordar.set()
         return len(self.fila)
 
+    # ---- autoplay: fila sempre com folga, mistura automática ----
+    def _autoplay_disponivel(self, vid):
+        if arquivo_baixado_app(vid):
+            return True
+        if self.offline_mode or SO_BIBLIOTECA:
+            return False
+        if STREAMING:
+            return True
+        linha = db.execute("SELECT arquivo FROM faixas WHERE id=?", (vid,)).fetchone()
+        return bool(linha and linha["arquivo"] and Path(linha["arquivo"]).exists())
+
+    def _autoplay_recentes(self):
+        recentes = {x.get("id") for x in list(self.historico)[:8]}
+        recentes |= {x.get("id") for x in self.fila}
+        if self.atual:
+            recentes.add(self.atual.get("id"))
+        return recentes
+
+    @staticmethod
+    def _item_autoplay(faixa):
+        # aceita dict do motor e sqlite3.Row da reserva
+        dados = dict(faixa)
+        return {"id": dados["id"], "titulo": dados.get("titulo") or "",
+                "artista": dados.get("artista") or "",
+                "duracao": int(dados.get("duracao") or 0), "por": "autoplay",
+                "tid": "autoplay", "avatar": "", "pedido_em": time.time()}
+
+    async def _descobertas_autoplay(self, quantidade):
+        """Faixas de fora da biblioteca, já resolvidas (só com rede e streaming)."""
+        if quantidade <= 0 or self.offline_mode or SO_BIBLIOTECA:
+            return []
+        try:
+            itens = await _montar_descobertas(self, quantidade, None)
+        except Exception:
+            return []
+        return [i for i in itens if self._autoplay_disponivel(i["id"])]
+
+    async def _encher_autoplay(self, alvo=AUTOPLAY_FOLGA):
+        """Deixa `alvo` faixas na fila: nada repetido, nada banido, nada impossível.
+
+        A mistura é automática: o ranking da biblioteca mais uma descoberta a cada
+        três faixas quando dá para tocar de fora (streaming, com rede e descobertas
+        ligadas). Sem isso, só biblioteca — nunca silêncio.
+        """
+        faltam = alvo - len(self.fila)
+        if faltam <= 0 or not self.autoplay:
+            return 0
+        recentes = self._autoplay_recentes()
+        entraram = 0
+
+        def adicionar(faixa):
+            nonlocal entraram
+            if entraram >= faltam or faixa["id"] in recentes:
+                return
+            recentes.add(faixa["id"])
+            self.fila.append(self._item_autoplay(faixa))
+            entraram += 1
+
+        prefs = await asyncio.to_thread(recomendador.preferencias, db, self.uid)
+        pode_descobrir = (prefs.get("incluir_descobertas") != "0"
+                          and not self.offline_mode and not SO_BIBLIOTECA)
+        if pode_descobrir and faltam >= 2:
+            for item in await self._descobertas_autoplay(max(1, faltam // 3)):
+                adicionar(item)
+
+        sugestoes = await asyncio.to_thread(
+            recomendador.recomendar, db, self.uid, (faltam + 4) * 2, tuple(recentes))
+        for sugestao in sugestoes:
+            if entraram >= faltam:
+                break
+            if self._autoplay_disponivel(sugestao["id"]):
+                adicionar(sugestao)
+
+        if pode_descobrir and entraram < faltam:
+            for item in await self._descobertas_autoplay(faltam - entraram):
+                adicionar(item)
+
+        if entraram < faltam:
+            # Reserva: biblioteca minúscula, tudo recente ou nada disponível agora.
+            rows = db.execute(
+                "SELECT f.*, b.favorita, b.tocadas, b.ultima FROM biblioteca b "
+                "JOIN faixas f ON f.id=b.vid WHERE b.uid=? "
+                "ORDER BY b.favorita DESC, b.ultima DESC LIMIT 120",
+                (self.uid,)).fetchall()
+            banidos = await asyncio.to_thread(recomendador.artistas_banidos, db, self.uid)
+            elegiveis = [r for r in rows
+                         if r["id"] not in recentes and self._autoplay_disponivel(r["id"])
+                         and recomendador._artista_base(r["artista"]) not in banidos]
+            if not elegiveis:   # biblioteca pequena: relaxa a exclusão de recentes
+                elegiveis = [r for r in rows
+                             if (not self.atual or r["id"] != self.atual.get("id"))
+                             and self._autoplay_disponivel(r["id"])
+                             and recomendador._artista_base(r["artista"]) not in banidos]
+            while elegiveis and entraram < faltam:
+                pesos = [max(1, 5 + (12 if r["favorita"] else 0)
+                             - min(int(r["tocadas"] or 0), 8)) for r in elegiveis]
+                r = random.choices(elegiveis, weights=pesos, k=1)[0]
+                elegiveis = [x for x in elegiveis if x["id"] != r["id"]]
+                adicionar(r)
+
+        if entraram:
+            self.acordar.set()
+        return entraram
+
     async def loop_player(self):
         ultimo = None
         while True:
+            # Enche antes de esvaziar: a fila nunca chega a zero com o autoplay ligado.
+            if self.autoplay and len(self.fila) <= AUTOPLAY_FOLGA:
+                try:
+                    await self._encher_autoplay()
+                except Exception as exc:      # motor indisponível não pode travar o player
+                    self.log.append(f"autoplay: {exc}"[:200])
             if not self.fila:
-                if self.autoplay:
-                    # Autoplay = topo do recomendador (afinidade + similaridade + artista +
-                    # popularidade + novidade), sem repetir o que acabou de tocar e sem mexer
-                    # nas playlists salvas. Só entra faixa que dá para tocar agora.
-                    recentes = {x.get("id") for x in list(self.historico)[:8]}
-                    if ultimo:
-                        recentes.add(ultimo)
-
-                    def _disponivel(vid):
-                        if arquivo_baixado_app(vid):
-                            return True
-                        if self.offline_mode or SO_BIBLIOTECA:
-                            return False
-                        if STREAMING:
-                            return True
-                        linha = db.execute("SELECT arquivo FROM faixas WHERE id=?", (vid,)).fetchone()
-                        return bool(linha and linha["arquivo"] and Path(linha["arquivo"]).exists())
-
-                    sugestoes = await asyncio.to_thread(
-                        recomendador.recomendar, db, self.uid, 8, tuple(recentes))
-                    for sugestao in sugestoes:
-                        if _disponivel(sugestao["id"]):
-                            self.fila.append({"id": sugestao["id"], "titulo": sugestao["titulo"],
-                                              "artista": sugestao["artista"] or "",
-                                              "duracao": sugestao["duracao"], "por": "autoplay",
-                                              "tid": "autoplay", "avatar": "",
-                                              "pedido_em": time.time()})
-                            break
-                    if not self.fila:
-                        # Reserva: biblioteca minúscula ou nenhuma faixa disponível agora.
-                        rows = db.execute(
-                            "SELECT f.*, b.favorita, b.tocadas, b.ultima FROM biblioteca b "
-                            "JOIN faixas f ON f.id=b.vid WHERE b.uid=? "
-                            "ORDER BY b.favorita DESC, b.ultima DESC LIMIT 120",
-                            (self.uid,)).fetchall()
-                        elegiveis = [r for r in rows
-                                     if r["id"] not in recentes and _disponivel(r["id"])]
-                        if not elegiveis:   # biblioteca pequena: relaxa a exclusão de recentes
-                            elegiveis = [r for r in rows
-                                         if r["id"] != ultimo and _disponivel(r["id"])]
-                        if elegiveis:
-                            pesos = [max(1, 5 + (12 if r["favorita"] else 0)
-                                         - min(int(r["tocadas"] or 0), 8)) for r in elegiveis]
-                            r = random.choices(elegiveis, weights=pesos, k=1)[0]
-                            self.fila.append({"id": r["id"], "titulo": r["titulo"],
-                                              "artista": r["artista"], "duracao": r["duracao"],
-                                              "por": "autoplay", "tid": "autoplay",
-                                              "avatar": "", "pedido_em": time.time()})
-                if not self.fila:
-                    self.acordar.clear()
-                    await self.acordar.wait()
-                    continue
+                self.acordar.clear()
+                try:
+                    await asyncio.wait_for(self.acordar.wait(), timeout=60)
+                except asyncio.TimeoutError:
+                    pass
+                continue
             item = self.fila.pop(0)
             self.atual, self.pausado = item, False
             self.votos.clear()
@@ -2542,6 +2632,7 @@ async def api_playlist_add_track(playlist_id: str, req: Request):
     tid=str(uuid.uuid4()); pos=db.execute("SELECT COALESCE(MAX(position),-1)+1 FROM playlist_tracks_local WHERE playlist_id=?",(playlist_id,)).fetchone()[0]
     db.execute("INSERT INTO playlist_tracks_local(id,playlist_id,uid,vid,titulo,artista,duracao,position) VALUES(?,?,?,?,?,?,?,?)",(tid,playlist_id,s.uid,vid,f["titulo"],f["artista"],f["duracao"],pos))
     db.execute("UPDATE playlists_local SET updated_at=? WHERE id=? AND uid=?",(time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),playlist_id,s.uid)); db.commit()
+    recomendador.registrar(db, s.uid, vid, "add_playlist")
     return {"ok":True,"id":tid,"position":pos}
 
 @app.post("/api/playlists/{playlist_id}/tracks/externo")
@@ -2747,6 +2838,7 @@ async def api_tocar(req: Request):
     f=db.execute("SELECT * FROM faixas WHERE id=?",(vid,)).fetchone()
     if not f: return erro("Música não encontrada na biblioteca.",404)
     item={"id":f["id"],"titulo":f["titulo"],"artista":f["artista"],"duracao":f["duracao"],"por":"painel","tid":"painel","avatar":"","pedido_em":time.time()}
+    recomendador.registrar_clique(db, s.uid, vid)
     s.fila.insert(0,item)
     s.salvar_player(forcar=True)
     if s.tocando and s.evt_fim: s.evt_fim.set()
@@ -3968,24 +4060,120 @@ async def api_terminou(req: Request):
     return {"ok": True}
 
 
+# ---- recomendações: motor v2 (biblioteca + contexto + diversidade) ----
+def _limite_pedido(valor, padrao, teto):
+    try:
+        return max(1, min(int(valor), teto))
+    except (TypeError, ValueError):
+        return padrao
+
+
+def _sementes_salvas(uid):
+    """Artistas/gêneros escolhidos no cold start ("escolha 3 artistas")."""
+    prefs = recomendador.preferencias(db, uid)
+    try:
+        lista = json.loads(prefs.get("sementes") or "[]")
+    except ValueError:
+        return []
+    return [str(x)[:120] for x in lista if isinstance(x, str) and x.strip()][:3]
+
+
 @app.get("/api/recomendacoes")
-async def api_recomendacoes(req: Request, limite: int = 16):
-    """Ranking híbrido (afinidade, similaridade, artista, popularidade, novidade)."""
+async def api_recomendacoes(req: Request, limite: int = 16, modo: str = "", superficie: str = ""):
+    """Ranking híbrido v2: afinidade, artista, gênero, sessão, transição, coocorrência,
+    popularidade e novidade, com o modo (familiar/equilibrado/explorar) do usuário."""
     s = auth(req)
     excluir = [x["id"] for x in s.fila[:8]]
     if s.atual:
         excluir.append(s.atual["id"])
+    limite = _limite_pedido(limite, 16, 30)
     itens = await asyncio.to_thread(
-        recomendador.recomendar, db, s.uid, max(1, min(int(limite), 30)), tuple(excluir))
+        recomendador.recomendar, db, s.uid, limite=limite, excluir=tuple(excluir),
+        modo=(modo or None))
     if itens:
+        await asyncio.to_thread(recomendador.registrar_impressao, db, s.uid,
+                                [i["id"] for i in itens], superficie or "inicio")
         return itens
     # Biblioteca vazia: mostra o que a casa toda mais ouve, como antes.
     rows = db.execute("SELECT f.id,f.titulo,f.artista,f.duracao,SUM(b.tocadas) AS tocadas,0 AS favorita,MAX(b.ultima) AS ultima FROM biblioteca b JOIN faixas f ON f.id=b.vid GROUP BY f.id ORDER BY SUM(b.tocadas) DESC,MAX(b.ultima) DESC LIMIT ?", (limite,)).fetchall()
     return [{**dict(r), "motivo": "Popular no VYBE", "score": 0.0, "sinais": {}} for r in rows]
 
 
+@app.get("/api/recomendacoes/preferencias")
+async def api_reco_preferencias(req: Request):
+    """Modo, diversidade, artistas banidos e as sementes do cold start."""
+    s = auth(req)
+    prefs = await asyncio.to_thread(recomendador.preferencias, db, s.uid)
+    banidos = sorted(await asyncio.to_thread(recomendador.artistas_banidos, db, s.uid))
+    return {**prefs, "incluir_descobertas": prefs.get("incluir_descobertas") == "1",
+            "banidos": banidos, "sementes": _sementes_salvas(s.uid),
+            "modos": list(recomendador.MODOS),
+            "diversidades": list(recomendador.DIVERSIDADES)}
+
+
+@app.put("/api/recomendacoes/preferencias")
+async def api_reco_preferencias_salvar(req: Request):
+    s = auth(req)
+    d = await req.json()
+    if not isinstance(d, dict):
+        return erro("Preferências inválidas.")
+    if d.get("recomecar"):
+        await asyncio.to_thread(recomendador.recomecar_gosto, db, s.uid)
+    dados = {k: d[k] for k in ("modo", "diversidade", "incluir_descobertas") if k in d}
+    if "sementes" in d:
+        nomes = [str(x)[:120] for x in (d.get("sementes") or []) if str(x).strip()][:3]
+        dados["sementes"] = json.dumps(nomes, ensure_ascii=False)
+    try:
+        await asyncio.to_thread(recomendador.salvar_preferencias, db, s.uid, dados)
+    except ValueError as exc:
+        return erro(str(exc))
+    recomendador.invalida_cache(s.uid)
+    return await api_reco_preferencias(req)
+
+
+@app.post("/api/recomendacoes/feedback")
+async def api_reco_feedback(req: Request):
+    """Sinal explícito numa sugestão: gostei, não gostei, mais como isto, banir artista."""
+    s = auth(req)
+    d = await req.json()
+    vid = str(d.get("vid") or "")[:40]
+    acao = str(d.get("acao") or "").strip().lower()
+    artista = str(d.get("artista") or "")[:120]
+    if not artista and vid:
+        linha = db.execute("SELECT artista FROM faixas WHERE id=?", (vid,)).fetchone()
+        artista = str((linha["artista"] if linha else "") or "")
+    if acao in ("gostei", "nao_gostei", "mais_como_isto", "clique") and not vid:
+        return erro("Informe a música.")
+
+    if acao == "gostei":
+        await asyncio.to_thread(recomendador.registrar, db, s.uid, vid, "favor", 1.0)
+        await asyncio.to_thread(recomendador.registrar_clique, db, s.uid, vid)
+    elif acao == "nao_gostei":
+        await asyncio.to_thread(recomendador.registrar, db, s.uid, vid, "desfavor", 1.0)
+    elif acao == "mais_como_isto":
+        await asyncio.to_thread(recomendador.registrar, db, s.uid, vid, "favor", 1.0)
+        await asyncio.to_thread(recomendador.registrar_clique, db, s.uid, vid)
+    elif acao == "clique":
+        await asyncio.to_thread(recomendador.registrar_clique, db, s.uid, vid)
+    elif acao == "banir_artista":
+        if not artista:
+            return erro("Informe o artista.")
+        await asyncio.to_thread(recomendador.banir_artista, db, s.uid, artista)
+    elif acao == "desbanir_artista":
+        if not artista:
+            return erro("Informe o artista.")
+        await asyncio.to_thread(recomendador.desbanir_artista, db, s.uid, artista)
+    else:
+        return erro("Ação de feedback inválida.")
+
+    recomendador.invalida_cache(s.uid)
+    return {"ok": True, "acao": acao, "vid": vid, "artista": artista}
+
+
 # ---- descobertas: faixas de fora da biblioteca ----
 DESCOBERTAS_TTL = 2 * 3600          # o que já foi resolvido vale por 2 h
+RESOLUCAO_OK = 7 * 86400            # acerto do resolvedor vale por 7 dias
+RESOLUCAO_FALHA = 86400             # falha é tentada de novo no dia seguinte
 _descobertas_cache: dict[int, tuple[float, list]] = {}
 _relacionados_cache: dict[str, tuple[float, list]] = {}
 
@@ -4003,14 +4191,64 @@ async def _relacionados_de(nome):
     return nomes
 
 
+def _chave_resolucao(titulo, artista):
+    base_artista, base_titulo = recomendador._chave(titulo, artista)
+    return f"{base_artista}|{base_titulo}"[:200]
+
+
+def _resolucao_guardada(chave, agora):
+    """Resolução recente do catálogo para o YouTube (evita buscar o mesmo vídeo de novo)."""
+    try:
+        linha = db.execute("SELECT * FROM resolucoes_catalogo WHERE chave=?", (chave,)).fetchone()
+    except sqlite3.Error:
+        return None
+    if not linha:
+        return None
+    ttl = RESOLUCAO_OK if linha["status"] == "ok" else RESOLUCAO_FALHA
+    if agora - float(linha["ts"] or 0) > ttl:
+        return None
+    return linha
+
+
+def _gravar_resolucao(chave, youtube_id, titulo, artista, duracao, status, agora):
+    try:
+        db.execute("INSERT OR REPLACE INTO resolucoes_catalogo"
+                   "(chave,youtube_id,titulo,artista,duracao,status,ts) VALUES(?,?,?,?,?,?,?)",
+                   (chave, str(youtube_id or ""), str(titulo or "")[:200],
+                    str(artista or "")[:200], int(duracao or 0), status, agora))
+        db.commit()
+    except sqlite3.Error:
+        pass
+
+
+def _duracao_combina(esperada, achada):
+    """±8 s ou ±5% — o suficiente para pegar o vídeo certo e recusar compilado/trecho."""
+    esperada, achada = int(esperada or 0), int(achada or 0)
+    if not esperada or not achada:
+        return True
+    return abs(esperada - achada) <= max(8, int(0.05 * esperada))
+
+
 async def _resolver_descobertas(s, itens, limite):
-    """Troca os metadados do Deezer pelo vídeo que o player toca, mantendo o motivo."""
+    """Troca os metadados do Deezer pelo vídeo que o player toca, mantendo o motivo.
+
+    O que já foi resolvido fica em `resolucoes_catalogo` por 7 dias (1 dia para falha),
+    então repetir a Início não dispara as mesmas buscas no YouTube.
+    """
     sem = asyncio.Semaphore(4)
     bloqueados = {x.get("id") for x in s.fila}
     if s.atual:
         bloqueados.add(s.atual.get("id"))
+    agora = time.time()
 
     async def um(item):
+        chave = _chave_resolucao(item.get("titulo"), item.get("artista"))
+        guardada = await asyncio.to_thread(_resolucao_guardada, chave, agora)
+        if guardada and guardada["status"] == "ok" and guardada["youtube_id"]:
+            return {**item, "id": guardada["youtube_id"],
+                    "duracao": int(guardada["duracao"] or item.get("duracao") or 0)}
+        if guardada and guardada["status"] != "ok":
+            return None
         consulta = f"{item.get('titulo', '')} {item.get('artista', '')}".strip()
         async with sem:
             try:
@@ -4019,12 +4257,29 @@ async def _resolver_descobertas(s, itens, limite):
                 return None
         achado = achados[0] if achados else None
         if not isinstance(achado, dict) or not achado.get("id"):
+            await asyncio.to_thread(_gravar_resolucao, chave, "", item.get("titulo"),
+                                    item.get("artista"), 0, "sem_resultado", agora)
             return None
         # Duração do vídeo manda: é ele que toca. Fora de 30 s–15 min, é vídeo errado
         # (compilado, tutorial, trecho), então a descoberta é descartada.
         durata = int(achado.get("duracao") or item.get("duracao") or 0)
         if achado.get("duracao") and not 30 <= durata <= 900:
+            await asyncio.to_thread(_gravar_resolucao, chave, "", item.get("titulo"),
+                                    item.get("artista"), durata, "duracao_estranha", agora)
             return None
+        if not _duracao_combina(item.get("duracao"), achado.get("duracao")):
+            await asyncio.to_thread(_gravar_resolucao, chave, "", item.get("titulo"),
+                                    item.get("artista"), durata, "duracao_diferente", agora)
+            return None
+        titulo_video = str(achado.get("titulo") or "").lower()
+        titulo_pedido = str(item.get("titulo") or "").lower()
+        if ("cover" in titulo_video or "karaoke" in titulo_video) and \
+                "cover" not in titulo_pedido and "karaoke" not in titulo_pedido:
+            await asyncio.to_thread(_gravar_resolucao, chave, "", item.get("titulo"),
+                                    item.get("artista"), durata, "versao_errada", agora)
+            return None
+        await asyncio.to_thread(_gravar_resolucao, chave, achado["id"], item.get("titulo"),
+                                item.get("artista"), durata, "ok", agora)
         return {**item, "id": achado["id"], "duracao": durata}
 
     achados = await asyncio.gather(*(um(i) for i in itens[:limite * 2]))
@@ -4040,15 +4295,172 @@ async def _resolver_descobertas(s, itens, limite):
             continue
         ids.add(item["id"])
         chaves.add(chave)
-        saida.append({k: item.get(k) for k in ("id", "titulo", "artista", "duracao", "motivo", "score")})
+        saida.append({k: item.get(k) for k in ("id", "titulo", "artista", "duracao",
+                                               "motivo", "score", "genero", "origem")})
         if len(saida) >= limite:
             break
     return saida
 
 
+async def _faixas_do_artista_remoto(nome, origem, via, quantidade=12):
+    try:
+        achadas = await catalogo_faixas_artista(nome, quantidade)
+    except Exception:
+        return []
+    return [{**f, "origem": origem, "via": via} for f in achadas]
+
+
+async def _faixas_do_genero(nome_genero, quantidade=20):
+    """Chart do gênero no Deezer. O id vem do /genre (uma chamada, com cache)."""
+    try:
+        lista = await catalogo_generos()
+    except Exception:
+        return []
+    alvo = "".join(c for c in str(nome_genero or "").lower() if c.isalnum())
+    ident = ""
+    for g in lista:
+        if "".join(c for c in str(g.get("titulo") or "").lower() if c.isalnum()) == alvo:
+            ident = str(g.get("id") or "")
+            break
+    if not ident:
+        return []
+    try:
+        achadas = await catalogo_faixas_genero(ident, quantidade)
+    except Exception:
+        return []
+    return [{**f, "origem": "genero", "via": nome_genero} for f in achadas]
+
+
+async def _faixas_do_album_de(nome_artista, quantidade=8):
+    """Deep cuts: faixas de um álbum do artista que não estão nas top tracks."""
+    try:
+        albuns = await catalogo_albuns(nome_artista, 2)
+    except Exception:
+        return []
+    if not albuns:
+        return []
+    album = albuns[0]
+    try:
+        achadas = await catalogo_faixas_album(album["id"], quantidade)
+    except Exception:
+        return []
+    return [{**f, "origem": "album", "via": album["titulo"]} for f in achadas]
+
+
+async def _enriquecer_meta(nome_artista):
+    """Guarda o gênero do artista para o motor usar nos próximos rankings."""
+    try:
+        generos = await catalogo_generos_artista(nome_artista)
+    except Exception:
+        return
+    if not generos:
+        return
+    primeiro = generos[0]
+    await asyncio.to_thread(recomendador.gravar_meta_artista, db, nome_artista, "",
+                            primeiro.get("nome", ""), primeiro.get("id", ""))
+
+
+async def _montar_descobertas(s, limite, modo=None):
+    """Candidatos de várias fontes: top tracks, relacionados, gênero, álbum e a casa toda."""
+    sementes = await asyncio.to_thread(recomendador.perfil_artistas, db, s.uid, 5)
+    generico = False
+    if not sementes:                      # biblioteca sem histórico
+        escolhidas = _sementes_salvas(s.uid)   # cold start: o que o usuário escolheu
+        if escolhidas:
+            sementes = [(nome, 1.0) for nome in escolhidas]
+        else:
+            generico = True
+            sementes = [(r["artista"], 1.0) for r in db.execute(
+                "SELECT f.artista AS artista, SUM(b.tocadas) AS t FROM biblioteca b "
+                "JOIN faixas f ON f.id=b.vid WHERE COALESCE(f.artista,'')<>'' "
+                "GROUP BY f.artista ORDER BY t DESC LIMIT 3")]
+    sementes = [(nome, nota) for nome, nota in sementes if nome]
+    if not sementes:
+        return []
+
+    ctx = await asyncio.to_thread(recomendador.contexto, db, s.uid)
+    generos = await asyncio.to_thread(recomendador.perfil_generos, db, s.uid, 2)
+    sem = asyncio.Semaphore(4)
+
+    async def limitado(coro):
+        async with sem:
+            return await coro
+
+    relacionados = await asyncio.gather(*(_relacionados_de(nome) for nome, _ in sementes[:3]))
+    tarefas = []
+    for nome, _nota in sementes:
+        tarefas.append(limitado(_faixas_do_artista_remoto(nome, "artista", nome)))
+    for (nome, _nota), parecidos in zip(sementes[:3], relacionados):
+        for parecido in parecidos[:3]:
+            tarefas.append(limitado(_faixas_do_artista_remoto(parecido, "relacionado", nome)))
+    for nome_genero, _nota in generos[:2]:
+        tarefas.append(limitado(_faixas_do_genero(nome_genero, 20)))
+    for nome, _nota in sementes[:2]:
+        tarefas.append(limitado(_faixas_do_album_de(nome, 8)))
+    if ctx.get("ultima"):
+        linha = db.execute("SELECT artista FROM faixas WHERE id=?", (ctx["ultima"],)).fetchone()
+        if linha and linha["artista"]:
+            tarefas.append(limitado(_faixas_do_artista_remoto(linha["artista"], "artista",
+                                                             linha["artista"])))
+
+    listas = await asyncio.gather(*tarefas)
+    candidatos, vistos = [], set()
+    for lista in listas:
+        for c in lista:
+            chave = recomendador._chave(c.get("titulo"), c.get("artista"))
+            if not chave[1] or chave in vistos:
+                continue
+            vistos.add(chave)
+            candidatos.append(c)
+            if len(candidatos) >= 120:      # teto: a Início precisa responder rápido
+                break
+        if len(candidatos) >= 120:
+            break
+    if generico:
+        for c in candidatos:
+            c["origem"] = "popular"
+
+    # Gênero dos artistas-semente alimenta o motor (só as duas primeiras: são 2 chamadas cada).
+    for nome, _nota in sementes[:2]:
+        await _enriquecer_meta(nome)
+
+    ranqueadas = await asyncio.to_thread(recomendador.descobertas, db, s.uid,
+                                         candidatos, limite * 3, None, modo)
+    if not ranqueadas:
+        return []
+    return await _resolver_descobertas(s, ranqueadas, limite)
+
+
+@app.get("/api/descobertas")
+async def api_descobertas(req: Request, limite: int = 8, forcar: int = 0, modo: str = ""):
+    """Músicas que ainda não estão na biblioteca, escolhidas pelo seu gosto."""
+    s = auth(req)
+    if SO_BIBLIOTECA or s.offline_mode:
+        # Sem download/streaming a descoberta não teria como tocar: não vale buscar.
+        return []
+    prefs = await asyncio.to_thread(recomendador.preferencias, db, s.uid)
+    if prefs.get("incluir_descobertas") == "0":
+        return []
+    limite = _limite_pedido(limite, 8, 12)
+    agora = time.time()
+    guardado = _descobertas_cache.get(s.uid)
+    if guardado and not forcar and agora - guardado[0] < DESCOBERTAS_TTL:
+        bloqueados = {x.get("id") for x in s.fila}
+        if s.atual:
+            bloqueados.add(s.atual.get("id"))
+        return [i for i in guardado[1] if i["id"] not in bloqueados][:limite]
+    itens = await _montar_descobertas(s, limite, modo or None)
+    if itens:
+        _descobertas_cache[s.uid] = (agora, itens)
+        await asyncio.to_thread(recomendador.registrar_impressao, db, s.uid,
+                                [i["id"] for i in itens], "descobertas")
+    return itens
+
+
 @app.get("/api/radio")
-async def api_radio(req: Request, artista: str = "", vid: str = "", limite: int = 12):
-    """Fila contínua em volta de um artista: primeiro o que já é seu, depois o que combina."""
+async def api_radio(req: Request, artista: str = "", vid: str = "", limite: int = 12,
+                    modo: str = ""):
+    """Fila contínua em volta de um artista: o que é seu, o que combina e o que é do gênero."""
     s = auth(req)
     nome = str(artista or "").strip()[:120]
     if not nome and vid:
@@ -4056,10 +4468,7 @@ async def api_radio(req: Request, artista: str = "", vid: str = "", limite: int 
         nome = str((linha["artista"] if linha else "") or "").strip()[:120]
     if not nome:
         return erro("Escolha um artista para tocar a rádio.")
-    try:
-        limite = max(1, min(int(limite), 30))
-    except (TypeError, ValueError):
-        limite = 12
+    limite = _limite_pedido(limite, 12, 30)
     excluir = {str(x.get("id")) for x in s.fila[:10]}
     if s.atual:
         excluir.add(str(s.atual.get("id")))
@@ -4074,10 +4483,33 @@ async def api_radio(req: Request, artista: str = "", vid: str = "", limite: int 
             continue
         vistos.add(linha["id"])
         itens.append({k: linha[k] for k in ("id", "titulo", "artista", "duracao")})
+
+    # Fora da biblioteca: top tracks do artista, artistas parecidos e o chart do gênero.
+    if len(itens) < limite and not (SO_BIBLIOTECA or s.offline_mode):
+        candidatos = list(await _faixas_do_artista_remoto(nome, "artista", nome, 10))
+        for parecido in (await _relacionados_de(nome))[:3]:
+            candidatos += await _faixas_do_artista_remoto(parecido, "relacionado", nome, 6)
+        generos = await asyncio.to_thread(recomendador.perfil_generos, db, s.uid, 1)
+        for nome_genero, _nota in generos[:1]:
+            candidatos += await _faixas_do_genero(nome_genero, 12)
+        if candidatos:
+            ranqueadas = await asyncio.to_thread(
+                recomendador.descobertas, db, s.uid, candidatos,
+                (limite - len(itens)) * 2, None, modo or None)
+            for item in await _resolver_descobertas(s, ranqueadas, limite - len(itens)):
+                if item["id"] in vistos:
+                    continue
+                vistos.add(item["id"])
+                itens.append({k: item.get(k) for k in ("id", "titulo", "artista", "duracao")})
+                if len(itens) >= limite:
+                    break
+
     if len(itens) < limite:
         ranking = await asyncio.to_thread(recomendador.recomendar, db, s.uid,
-                                          limite * 3, tuple(vistos))
-        do_artista = [x for x in ranking if str(x.get("artista") or "").strip().lower() == nome.lower()]
+                                          limite * 3, tuple(vistos), None, True, True,
+                                          modo or None)
+        do_artista = [x for x in ranking
+                      if str(x.get("artista") or "").strip().lower() == nome.lower()]
         for item in do_artista + [x for x in ranking if x not in do_artista]:
             if len(itens) >= limite:
                 break
@@ -4086,73 +4518,6 @@ async def api_radio(req: Request, artista: str = "", vid: str = "", limite: int 
             vistos.add(item["id"])
             itens.append({k: item.get(k) for k in ("id", "titulo", "artista", "duracao")})
     return {"ok": True, "artista": nome, "faixas": itens}
-
-
-async def _montar_descobertas(s, limite):
-    """Sementes = artistas que você mais ouve; expansão = artistas parecidos."""
-    sementes = await asyncio.to_thread(recomendador.perfil_artistas, db, s.uid, 3)
-    generico = False
-    if not sementes:   # biblioteca sem histórico: usa o que a casa toda ouve
-        generico = True
-        sementes = [(r["artista"], 1.0) for r in db.execute(
-            "SELECT f.artista AS artista, SUM(b.tocadas) AS t FROM biblioteca b "
-            "JOIN faixas f ON f.id=b.vid WHERE COALESCE(f.artista,'')<>'' "
-            "GROUP BY f.artista ORDER BY t DESC LIMIT 3")]
-    sementes = [(nome, nota) for nome, nota in sementes if nome]
-    if not sementes:
-        return []
-
-    sem = asyncio.Semaphore(4)
-
-    async def faixas(nome, origem, via):
-        async with sem:
-            try:
-                achadas = await catalogo_faixas_artista(nome, 12)
-            except Exception:
-                return []
-        return [{**f, "origem": origem, "via": via} for f in achadas]
-
-    relacionados = await asyncio.gather(*(_relacionados_de(nome) for nome, _ in sementes))
-    tarefas = []
-    for (nome, _nota), parecidos in zip(sementes, relacionados):
-        tarefas.append(faixas(nome, "artista", nome))
-        for parecido in parecidos[:4]:
-            tarefas.append(faixas(parecido, "relacionado", nome))
-    listas = await asyncio.gather(*tarefas)
-    candidatos = [c for lista in listas for c in lista]
-    if generico:
-        for c in candidatos:
-            c["origem"] = "popular"
-
-    ranqueadas = await asyncio.to_thread(recomendador.descobertas, db, s.uid,
-                                         candidatos, limite * 3)
-    if not ranqueadas:
-        return []
-    return await _resolver_descobertas(s, ranqueadas, limite)
-
-
-@app.get("/api/descobertas")
-async def api_descobertas(req: Request, limite: int = 8, forcar: int = 0):
-    """Músicas que ainda não estão na biblioteca, escolhidas pelo seu gosto."""
-    s = auth(req)
-    if SO_BIBLIOTECA or s.offline_mode:
-        # Sem download/streaming a descoberta não teria como tocar: não vale buscar.
-        return []
-    try:
-        limite = max(1, min(int(limite), 12))
-    except (TypeError, ValueError):
-        limite = 8
-    agora = time.time()
-    guardado = _descobertas_cache.get(s.uid)
-    if guardado and not forcar and agora - guardado[0] < DESCOBERTAS_TTL:
-        bloqueados = {x.get("id") for x in s.fila}
-        if s.atual:
-            bloqueados.add(s.atual.get("id"))
-        return [i for i in guardado[1] if i["id"] not in bloqueados][:limite]
-    itens = await _montar_descobertas(s, limite)
-    if itens:
-        _descobertas_cache[s.uid] = (agora, itens)
-    return itens
 
 
 def _dono_download(vid: str) -> str:
@@ -4274,6 +4639,13 @@ async def api_conta_dados(req: Request):
         "configuracoes": dict(s.cfg),
         "colecao": await asyncio.to_thread(montar_backup, s.uid),
         "tempo_de_escuta": escuta_por_dia(s.uid, 30),
+        "recomendacoes": {
+            "preferencias": await asyncio.to_thread(recomendador.preferencias, db, s.uid),
+            "artistas_banidos": sorted(await asyncio.to_thread(
+                recomendador.artistas_banidos, db, s.uid)),
+            "impressoes": db.execute("SELECT COUNT(*) c FROM impressoes_reco WHERE uid=?",
+                                     (s.uid,)).fetchone()["c"],
+        },
         "downloads": await asyncio.to_thread(resumo_espaco),
     }
     return JSONResponse(dados, headers={
@@ -4293,7 +4665,8 @@ async def api_conta_exclusao_pedir(req: Request):
 def _apagar_dados_conta(uid):
     """Apaga a conta local inteira: coleção, sinais, escuta, downloads e sessões."""
     for tabela in ("biblioteca", "playlists_local", "playlist_tracks_local", "favorite_changes",
-                   "playlist_deletions", "playlist_track_deletions", "eventos", "escuta", "sessoes"):
+                   "playlist_deletions", "playlist_track_deletions", "eventos", "escuta", "sessoes",
+                   "preferencias_reco", "artistas_banidos", "impressoes_reco"):
         try:
             db.execute(f"DELETE FROM {tabela} WHERE uid=?", (uid,))
         except sqlite3.Error:

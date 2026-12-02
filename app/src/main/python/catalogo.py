@@ -6,6 +6,7 @@ credencial, chave ou serviço pago envolvido.
 from __future__ import annotations
 
 import re
+import time
 import unicodedata
 
 import httpx
@@ -203,3 +204,120 @@ async def detalhe(tipo, ident, limite=40):
     for faixa in faixas:                      # capa da faixa herda a do álbum/playlist
         faixa["capa"] = faixa["capa"] or grupo["capa"]
     return {"grupo": grupo, "faixas": faixas}
+
+
+# ---------------------------------------------------------------- gêneros, álbuns e cache
+
+_CACHE: dict[tuple, tuple[float, object]] = {}
+_TTL = {"genero": 6 * 3600, "albuns": 24 * 3600, "album": 24 * 3600, "artista_genero": 7 * 86400}
+
+
+def _cache_pegar(chave, ttl):
+    guardado = _CACHE.get(chave)
+    if guardado and time.time() - guardado[0] < ttl:
+        return guardado[1]
+    return None
+
+
+def _cache_guardar(chave, valor):
+    _CACHE[chave] = (time.time(), valor)
+    if len(_CACHE) > 400:                    # cache de processo: não pode crescer sem fim
+        for velha in sorted(_CACHE, key=lambda k: _CACHE[k][0])[:100]:
+            _CACHE.pop(velha, None)
+    return valor
+
+
+def limpar_cache():
+    _CACHE.clear()
+    _ARTISTAS.clear()
+
+
+async def faixas_por_genero(ident, limite=20):
+    """Chart do gênero no Deezer (as mais tocadas daquele gênero hoje)."""
+    ident = str(ident or "").strip()
+    if not ID_RE.fullmatch(ident):
+        return []
+    limite = min(LIMITE_MAX, max(1, _inteiro(limite) or 20))
+    chave = ("genero", ident, limite)
+    guardado = _cache_pegar(chave, _TTL["genero"])
+    if guardado is not None:
+        return guardado
+    dados = await _get(f"/chart/{ident}/tracks", limit=limite)
+    faixas = [f for f in (_faixa_track(item) for item in dados.get("data") or []) if f]
+    return _cache_guardar(chave, faixas)
+
+
+async def albuns_do_artista(nome, limite=6):
+    """Álbuns de um artista (para achar deep cuts fora das top tracks)."""
+    ident = await _artista_id(nome)
+    if not ident:
+        return []
+    limite = min(LIMITE_MAX, max(1, _inteiro(limite) or 6))
+    chave = ("albuns", ident, limite)
+    guardado = _cache_pegar(chave, _TTL["albuns"])
+    if guardado is not None:
+        return guardado
+    dados = await _get(f"/artist/{ident}/albums", limit=limite)
+    albuns = []
+    for item in dados.get("data") or []:
+        if not isinstance(item, dict):
+            continue
+        album_id = str(item.get("id") or "")
+        if not ID_RE.fullmatch(album_id):
+            continue
+        albuns.append({"id": album_id, "titulo": _texto(item.get("title")),
+                       "ano": _inteiro(str(item.get("release_date") or "")[:4]),
+                       "capa": _capa(item)})
+    return _cache_guardar(chave, albuns)
+
+
+async def faixas_do_album(album_id, limite=40):
+    """Faixas de um álbum (metadados; o player resolve para o YouTube depois)."""
+    album_id = str(album_id or "").strip()
+    if not ID_RE.fullmatch(album_id):
+        return []
+    limite = min(LIMITE_MAX, max(1, _inteiro(limite) or 40))
+    chave = ("album", album_id, limite)
+    guardado = _cache_pegar(chave, _TTL["album"])
+    if guardado is not None:
+        return guardado
+    dados = await _get(f"/album/{album_id}/tracks", limit=limite)
+    faixas = []
+    for item in dados.get("data") or []:
+        faixa = _faixa_track(item)
+        if faixa:
+            faixa["album"] = _texto((item.get("album") or {}).get("title"))
+            faixas.append(faixa)
+    return _cache_guardar(chave, faixas)
+
+
+async def generos_do_artista(nome):
+    """Gêneros do artista, lidos do primeiro álbum dele (o Deezer não expõe no artista)."""
+    ident = await _artista_id(nome)
+    if not ident:
+        return []
+    chave = ("artista_genero", ident)
+    guardado = _cache_pegar(chave, _TTL["artista_genero"])
+    if guardado is not None:
+        return guardado
+    albuns = (await _get(f"/artist/{ident}/albums", limit=2)).get("data") or []
+    generos_achados = []
+    for album in albuns[:2]:
+        if not isinstance(album, dict):
+            continue
+        album_id = str(album.get("id") or "")
+        if not ID_RE.fullmatch(album_id):
+            continue
+        detalhe_album = await _get(f"/album/{album_id}")
+        bruto = detalhe_album.get("genres") or []
+        if isinstance(bruto, dict):          # o Deezer manda {"data": [...]}
+            bruto = bruto.get("data") or []
+        for g in bruto:
+            if not isinstance(g, dict):
+                continue
+            nome_genero = _texto(g.get("name"), 60)
+            if nome_genero and nome_genero not in [x["nome"] for x in generos_achados]:
+                generos_achados.append({"id": str(g.get("id") or ""), "nome": nome_genero})
+        if generos_achados:
+            break
+    return _cache_guardar(chave, generos_achados)

@@ -336,7 +336,7 @@ async function iniciar() {
   omPreencher(eu.ovm || {}); $('#ompv').removeAttribute('src');
   $('#om_url').textContent = o + '/overlay/' + eu.overlay + '/musicas'; $('#bomcopy').dataset.copy = o + '/overlay/' + eu.overlay + '/musicas';
   seqAtual = null;
-  loadFavs(); loadRecommendations(); loadDescobertas(); loadDownloads(); loadHomeShelves(); refresh(); carregarConvites(); carregarAtualizacoes(false);
+  loadFavs(); loadRecoPrefs(); loadRecommendations(); loadDescobertas(); loadDownloads(); loadHomeShelves(); refresh(); carregarConvites(); carregarAtualizacoes(false);
   if (window.TikMusicAuth) sincronizar().then(x => { if (x.ok) { loadFavs(); loadLib(); loadPlaylists(); } else if (x.erro) console.warn('[Supabase]', x.erro); }).catch(e => console.warn('[Supabase sync]', e));
 }
 
@@ -1623,6 +1623,39 @@ document.addEventListener('click', async e => {
       if (window.TikMusicAuth) sincronizar().catch(() => {});
       if (filtro === 'favoritas' && !$('#tab-bib').classList.contains('hide')) loadLib();
     }
+    else if (d.recomais !== undefined) {
+      const f = recommendations[+d.recomais];
+      if (!f) throw new Error('Recomendação indisponível.');
+      await recoFeedback(f.id, 'mais_como_isto', f.artista);
+      toast('Anotado: mais como isto');
+    }
+    else if (d.reconao !== undefined) {
+      const f = recommendations[+d.reconao];
+      if (!f) throw new Error('Recomendação indisponível.');
+      await recoFeedback(f.id, 'nao_gostei', f.artista);
+      recommendations.splice(+d.reconao, 1);
+      renderRecommendations();
+      toast('Essa não volta tão cedo');
+    }
+    else if (d.desconao !== undefined) {
+      const f = descobertas[+d.desconao];
+      if (!f) throw new Error('Descoberta indisponível.');
+      await recoFeedback(f.id, 'nao_gostei', f.artista);
+      descobertas = descobertas.filter(x => x.id !== f.id);
+      renderDescobertas();
+      toast('Descoberta dispensada');
+    }
+    else if (d.recoradio !== undefined) { await tocarRadioDe(d.recoradio); }
+    else if (d.recoban !== undefined) {
+      await recoFeedback('', 'desbanir_artista', d.recoban);
+      await loadRecoPrefs();
+      await loadRecommendations();
+      toast('Artista liberado');
+    }
+    else if (d.recocoldadd !== undefined) { await adicionarSemente(d.recocoldadd); }
+    else if (d.recocoldsem !== undefined) {
+      await salvarRecoPrefs({sementes: (recoPrefs.sementes || []).filter(x => x !== d.recocoldsem)});
+    }
     else if (d.descadd !== undefined) {
       const f = descobertas[+d.descadd];
       if (!f) throw new Error('Descoberta indisponível.');
@@ -1815,7 +1848,12 @@ $('#vol').addEventListener('input', e => { e.target.style.setProperty('--v', e.t
 $('#vol').addEventListener('change', e => api('/api/volume', {v: +e.target.value}).catch(() => {}));
 $('#auto').addEventListener('change', e => api('/api/autoplay', {on: e.target.checked}).catch(() => {}));
 $('#playlist-cover-picker')?.addEventListener('change',async e=>{const file=e.target.files?.[0],id=e.target.dataset.playlist;if(!file||!id)return;if(!file.type.startsWith('image/')){toast('Escolha um arquivo de imagem.','warn');return;}try{const image=new Image();const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});image.src=source;await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});const canvas=document.createElement('canvas');const max=420;const scale=Math.min(1,max/Math.max(image.width,image.height));canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL('image/jpeg',0.72);if(data.length>210000){toast('A imagem ainda ficou grande; escolha uma imagem menor.','warn');return;}await updatePlaylistCover(id,data);}catch(err){toast(err.message||'Falha ao processar capa.','err');}});
-$('#rec-refresh')?.addEventListener('click',loadRecommendations);$('#desc-refresh')?.addEventListener('click',()=>loadDescobertas(true));$('#downloads-refresh')?.addEventListener('click',loadDownloads);
+$('#rec-refresh')?.addEventListener('click',loadRecommendations);
+$('#reco-salvar')?.addEventListener('click',()=>salvarRecoPrefs({modo:$('#reco_modo').value,diversidade:$('#reco_diversidade').value,incluir_descobertas:$('#reco_descobertas').checked}));
+$('#reco-recomecar')?.addEventListener('click',async()=>{ if(!confirm('Zerar o que o VYBE aprendeu sobre seu gosto? Sua biblioteca e playlists não são afetadas.')) return; await salvarRecoPrefs({recomecar:true}); toast('Gosto reiniciado'); });
+$('#reco-cold-add')?.addEventListener('click',()=>adicionarSemente(($('#reco-cold-q')?.value||'').trim()));
+$('#reco-cold-q')?.addEventListener('input',e=>buscarSementes(e.target.value));
+$('#reco-cold-q')?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); adicionarSemente((e.target.value||'').trim()); } });$('#desc-refresh')?.addEventListener('click',()=>loadDescobertas(true));$('#downloads-refresh')?.addEventListener('click',loadDownloads);
 $('#downloads-verificar')?.addEventListener('click',verificarDownloads);
 $('#downloads-limpar-lixo')?.addEventListener('click',limparRestosDownloads);
 $('#ftray-retentar')?.addEventListener('click',()=>retentarFalhas());
@@ -2259,8 +2297,8 @@ $('#ap_nav')?.addEventListener('click', e => {
   else if (descer) moverNav(descer.dataset.navDescer, 1);
 });
 function applyLiveMode(){const on=liveMode;$$('[data-live]').forEach(x=>x.classList.toggle('live-hidden',!on));['live-settings','live-requests','live-moderation'].forEach(id=>$('#'+id)?.classList.toggle('live-hidden',!on));if(!on&&(['chat','ov'].includes(document.querySelector('.tabs button.on')?.dataset.tab))){document.querySelector('[data-tab="fila"]')?.click();}$('#live-mode').checked=on;}
-function descobertaCard(f,i){return `<article class="mc" data-vid="${esc(f.id)}" title="${esc(f.motivo||'')}">${cover(f.id,'w')}<div class="mc-b"><b class="mc-t" title="${esc(f.titulo)}">${esc(f.titulo)}</b><span class="mc-a">${esc(f.artista||'')}</span>${f.motivo?`<span class="mc-why">${ic('disc')}<span>${esc(f.motivo)}</span></span>`:''}<div class="mc-m">${f.duracao?`<span class="chip">${ic('clock')}${fmt(f.duracao)}</span>`:''}</div></div><div class="mc-x"><button class="ib add" data-descadd="${i}" aria-label="Adicionar à fila">${ic('plus')}</button></div></article>`;}
-function recommendationCard(f,i){return `<article class="mc" data-vid="${esc(f.id)}" title="${esc(f.motivo||'')}">${cover(f.id,'w')}<div class="mc-b"><b class="mc-t" title="${esc(f.titulo)}">${esc(f.titulo)}</b><span class="mc-a">${esc(f.artista||'')}</span>${f.motivo?`<span class="mc-why">${ic('disc')}<span>${esc(f.motivo)}</span></span>`:''}<div class="mc-m">${f.duracao?`<span class="chip">${ic('clock')}${fmt(f.duracao)}</span>`:''}</div></div><div class="mc-x"><button class="ib add" data-recadd="${i}" aria-label="Adicionar à fila">${ic('plus')}</button></div></article>`;}
+function descobertaCard(f,i){return `<article class="mc" data-vid="${esc(f.id)}" title="${esc(f.motivo||'')}">${cover(f.id,'w')}<div class="mc-b"><b class="mc-t" title="${esc(f.titulo)}">${esc(f.titulo)}</b><span class="mc-a">${esc(f.artista||'')}</span>${f.motivo?`<span class="mc-why">${ic('disc')}<span>${esc(f.motivo)}</span></span>`:''}<div class="mc-m">${f.duracao?`<span class="chip">${ic('clock')}${fmt(f.duracao)}</span>`:''}</div></div><div class="mc-x"><button class="ib add" data-descadd="${i}" aria-label="Adicionar à fila">${ic('plus')}</button><button class="ib" data-desconao="${i}" aria-label="Não mostrar" title="Não mostrar">${ic('minus')}</button></div></article>`;}
+function recommendationCard(f,i){return `<article class="mc" data-vid="${esc(f.id)}" title="${esc(f.motivo||'')}">${cover(f.id,'w')}<div class="mc-b"><b class="mc-t" title="${esc(f.titulo)}">${esc(f.titulo)}</b><span class="mc-a">${esc(f.artista||'')}</span>${f.motivo?`<span class="mc-why">${ic('disc')}<span>${esc(f.motivo)}</span></span>`:''}<div class="mc-m">${f.duracao?`<span class="chip">${ic('clock')}${fmt(f.duracao)}</span>`:''}</div></div><div class="mc-x"><button class="ib add" data-recadd="${i}" aria-label="Adicionar à fila">${ic('plus')}</button><button class="ib" data-recomais="${i}" aria-label="Mais como isto" title="Mais como isto">${ic('heart')}</button><button class="ib" data-reconao="${i}" aria-label="Não mostrar" title="Não mostrar">${ic('minus')}</button></div></article>`;}
 const MIXES={
  anime:{nome:'Mix Anime',desc:'Mix automático de trilhas, openings e músicas de anime',terms:['anime','opening','ending','chainsaw man','naruto','one piece','bleach','jujutsu','demon slayer','attack on titan','shingeki','akira','enygma','ado','yoasobi','lisa','aimer','kana boon','eve','kenshi yonezu','hitorie','king gnu']},
  rock:{nome:'Mix Rock',desc:'Mix automático de rock',terms:['rock','metal','punk','alternative','linkin park','nirvana','metallica','acdc','guns n roses','queen','foo fighters','green day','system of a down','slipknot','evanescence']},
@@ -2284,7 +2322,97 @@ async function createAutoMix(style){
 async function updatePlaylistCover(id,dataUrl){const r=await api('/api/playlists/'+encodeURIComponent(id),{cover_url:dataUrl},'PUT');if(!r.ok)throw new Error(r.erro||'Não foi possível salvar a capa.');await sincronizar().catch(()=>{});await loadPlaylists();toast('Capa atualizada');}
 function renderDescobertas(){const box=$('#descobertas');if(!box)return;box.classList.toggle('vazio',!descobertas.length);box.innerHTML=descobertas.length?descobertas.map(descobertaCard).join(''):empty('search','Nada novo por aqui','Toque algumas músicas para o VYBE aprender o que procurar.');}
 async function loadDescobertas(forcar){const box=$('#descobertas');if(box&&!descobertas.length)box.innerHTML='<div class="empty"><b>Procurando fora da sua biblioteca…</b></div>';try{descobertas=await api('/api/descobertas?limite=8'+(forcar?'&forcar=1':''));renderDescobertas();}catch{descobertas=[];if(box)box.innerHTML=empty('search','Descobertas indisponíveis','Sem conexão com o catálogo agora. Tente de novo em instantes.');}}
-async function loadRecommendations(){try{recommendations=await api('/api/recomendacoes');$('#recommendations').classList.toggle('vazio',!recommendations.length);$('#recommendations').innerHTML=recommendations.length?recommendations.map(recommendationCard).join(''):empty('disc','Sem sugestões ainda','Pesquise e toque músicas para receber recomendações.');}catch{$('#recommendations').innerHTML=empty('disc','Recomendações indisponíveis','Tente novamente quando estiver conectado.');}}
+function renderRecommendations(){const box=$('#recommendations');if(!box)return;box.classList.toggle('vazio',!recommendations.length);box.innerHTML=recommendations.length?recommendations.map(recommendationCard).join(''):empty('disc','Sem sugestões ainda','Pesquise e toque músicas para receber recomendações.');renderRecoChips();renderColdStart();}
+async function loadRecommendations(){try{recommendations=await api('/api/recomendacoes?superficie=inicio');renderRecommendations();}catch{$('#recommendations').innerHTML=empty('disc','Recomendações indisponíveis','Tente novamente quando estiver conectado.');}}
+
+// ---- motor de recomendações: modo, diversidade, bans, cold start e rádio rápida ----
+let recoPrefs = {modo:'equilibrado', diversidade:'media', incluir_descobertas:true, banidos:[], sementes:[]};
+
+function renderRecoChips(){
+  const box=$('#reco-chips'), shelf=$('#reco-radio-shelf');
+  if(!box||!shelf) return;
+  const nomes=[], vistos=new Set();
+  recommendations.forEach(f=>{const a=(f.artista||'').trim();const k=a.toLowerCase();if(a&&!vistos.has(k)&&nomes.length<6){vistos.add(k);nomes.push(a);}});
+  const generos=[...new Set(recommendations.map(f=>f.genero).filter(Boolean))].slice(0,3);
+  const itens=[...nomes.map(n=>({tipo:'artista',nome:n})),...generos.map(g=>({tipo:'genero',nome:g}))];
+  shelf.classList.toggle('hide',!itens.length);
+  box.innerHTML=itens.map(x=>`<button type="button" class="reco-chip" data-recoradio="${esc(x.nome)}" data-recoradiotipo="${x.tipo}">${ic('play')}<span>${esc(x.nome)}</span><small>${x.tipo==='genero'?'gênero':'rádio'}</small></button>`).join('');
+}
+
+function renderColdStart(){
+  const sec=$('#reco-cold');
+  if(!sec) return;
+  sec.classList.toggle('hide',!!recommendations.length);
+  const box=$('#reco-cold-chips');
+  if(box) box.innerHTML=(recoPrefs.sementes||[]).map(n=>`<button type="button" class="reco-chip" data-recocoldsem="${esc(n)}" title="Remover">${ic('check')}<span>${esc(n)}</span></button>`).join('');
+}
+
+function renderBanidos(){
+  const box=$('#reco-banidos');
+  if(!box) return;
+  const lista=recoPrefs.banidos||[];
+  box.innerHTML=lista.length?lista.map(n=>`<button type="button" class="reco-chip" data-recoban="${esc(n)}" title="Deixar de banir">${ic('minus')}<span>${esc(n)}</span></button>`).join(''):'<span class="mut g">Nenhum artista banido.</span>';
+}
+
+async function loadRecoPrefs(){
+  try{ recoPrefs = await api('/api/recomendacoes/preferencias'); }catch{ return; }
+  const modo=$('#reco_modo'); if(modo) modo.value=recoPrefs.modo||'equilibrado';
+  const div=$('#reco_diversidade'); if(div) div.value=recoPrefs.diversidade||'media';
+  const chk=$('#reco_descobertas'); if(chk) chk.checked=!!recoPrefs.incluir_descobertas;
+  renderBanidos(); renderColdStart();
+}
+
+async function salvarRecoPrefs(patch){
+  try{
+    recoPrefs = await api('/api/recomendacoes/preferencias', patch, 'PUT');
+    const st=$('#reco_st'); if(st) st.textContent='Salvo.';
+    renderBanidos(); renderColdStart();
+    await loadRecommendations();
+    await loadDescobertas();
+    toast('Preferências de recomendação salvas');
+  }catch(e){ toast(e.message||'Não foi possível salvar','warn'); }
+}
+
+async function recoFeedback(vid, acao, artista){
+  return api('/api/recomendacoes/feedback',{vid:vid||'',acao,artista:artista||''});
+}
+
+async function tocarRadioDe(nome){
+  if(!nome) return;
+  try{
+    const r = await api('/api/radio?limite=12&artista=' + encodeURIComponent(nome));
+    if(!r.ok || !(r.faixas||[]).length) throw new Error(r.erro || 'Não encontrei músicas para essa rádio.');
+    let entraram = 0;
+    for(const faixa of r.faixas){
+      const add = await api('/api/add', {id: faixa.id, titulo: faixa.titulo, artista: faixa.artista, duracao: faixa.duracao});
+      if(add.ok) entraram += 1;
+    }
+    toast(entraram ? `Rádio de ${nome}: ${entraram} música(s) na fila.` : 'Essas músicas já estão na fila.');
+  }catch(e){ toast(e.message || 'Não foi possível montar a rádio.', 'err'); }
+}
+
+let recoColdBusca = 0;
+async function buscarSementes(termo){
+  const box=$('#reco-cold-sug');
+  if(!box) return;
+  const t=(termo||'').trim();
+  if(t.length<2){ box.innerHTML=''; return; }
+  const marca=++recoColdBusca;
+  try{
+    const achados=await api('/api/catalogo/buscar',{tipo:'artist',q:t});
+    if(marca!==recoColdBusca) return;
+    box.innerHTML=(achados||[]).slice(0,5).map(a=>`<button type="button" class="reco-chip" data-recocoldadd="${esc(a.titulo)}">${ic('plus')}<span>${esc(a.titulo)}</span></button>`).join('');
+  }catch{ if(marca===recoColdBusca) box.innerHTML=''; }
+}
+
+async function adicionarSemente(nome){
+  const atual=(recoPrefs.sementes||[]).slice();
+  if(!nome||atual.length>=3||atual.includes(nome)) return;
+  atual.push(nome);
+  await salvarRecoPrefs({sementes:atual});
+  const box=$('#reco-cold-sug'); if(box) box.innerHTML='';
+  const campo=$('#reco-cold-q'); if(campo) campo.value='';
+}
 const DL_PAGINA = 12;
 let dlMostrados = DL_PAGINA, dlConfirmarEm = 0;
 

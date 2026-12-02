@@ -1,18 +1,19 @@
-"""Recomendação híbrida das músicas do VYBE.
+"""Recomendação híbrida v2 das músicas do VYBE.
 
-Cada faixa ganha uma nota para o usuário a partir de sinais reais: tocou, terminou, pulou,
-favoritou, baixou, pediu. Tudo com decaimento no tempo — o que você ouviu ontem vale mais
-que o que ouviu no mês passado. Em cima disso o ranking mistura
+O motor trabalha em quatro passos, todos locais e baratos:
 
-  + afinidade sua pela faixa        (o que você repete)
-  + similaridade com o que tocou    (artista, título, playlist, sessão)
-  + força do artista                (afinidade agregada)
-  + popularidade geral              (o que a casa toda ouve)
-  + novidade                        (UCB1: faixa pouco ouvida ganha espaço)
-  - repetição recente               (não repete o que acabou de tocar)
+1. **Recuperação** — de onde vêm os candidatos: biblioteca (faixas suas), coocorrência
+   ("quem ouve X também ouve Y" entre contas e playlists), transições de sessão
+   ("depois desta você costuma ouvir aquela") e, nas descobertas, o catálogo público.
+2. **Perfil e contexto** — afinidade por faixa, artista e gênero (com meia-vida de 21
+   dias), sessão recente, período do dia, histórico de pulos, artistas banidos e o modo
+   escolhido (familiar / equilibrado / explorar).
+3. **Ranking** — cada sinal é normalizado para 0..1 e somado com os pesos do modo; o que
+   você pulou, o que foi mostrado e ignorado e o que tocou agora entram como castigo.
+4. **Diversificação MMR** — escolhe por relevância penalizando repetir artista, gênero e
+   álbum, e devolve o motivo de cada sugestão para o painel explicar.
 
-O resultado sai diversificado (no máximo 2 faixas por artista) e com o motivo de cada
-sugestão, para o painel explicar de onde veio.
+Tudo puro sobre SQLite (testável em memória). Rede, YouTube e Deezer ficam no `bot.py`.
 """
 from __future__ import annotations
 
@@ -30,10 +31,17 @@ JANELA_EVENTOS_DIAS = 180
 REPETICAO_HORAS = 1.5
 # No máximo duas faixas do mesmo artista na lista.
 COTA_ARTISTA = 2
+# No máximo duas do mesmo gênero/álbum (evita a lista virar um bloco só).
+COTA_GENERO = 2
+COTA_ALBUM = 2
 # Quantas músicas recentes servem de âncora para a similaridade.
 ANCORAS = 6
-# O mesmo resultado é reaproveitado por 45 s (o painel atualiza com frequência).
-CACHE_SEG = 45.0
+# O mesmo resultado é reaproveitado por 60 s (o painel atualiza com frequência).
+CACHE_SEG = 60.0
+# Coocorrência entre contas custa uma varredura: guarda por 10 min.
+COOCORRENCIA_SEG = 600.0
+# Janela para considerar "mostrado e ignorado".
+IMPRESSAO_DIAS = 14
 
 # Peso de cada tipo de sinal. "fim" e "pulou" ainda são multiplicados pela conclusão.
 PESOS = {
@@ -44,15 +52,43 @@ PESOS = {
     "desfavor": -2.0,
     "pediu": 0.8,
     "baixou": 1.5,
+    "replay": 1.2,        # mesma faixa de novo no mesmo dia
+    "add_playlist": 1.4,  # guardar na playlist é intenção explícita
 }
 
-PESOS_RANKING = {
-    "afinidade": 0.45,
-    "similaridade": 0.20,
-    "artista": 0.15,
-    "popularidade": 0.10,
-    "novidade": 0.10,
+MODOS = ("familiar", "equilibrado", "explorar")
+DIVERSIDADES = ("baixa", "media", "alta")
+MODO_PADRAO = "equilibrado"
+DIVERSIDADE_PADRAO = "media"
+
+# Pesos por modo. Em todos eles a popularidade pesa mais que a novidade para que a
+# biblioteca fria (sem sinal nenhum) caia no "Popular no VYBE", como antes.
+PESOS_MODO = {
+    "familiar": {
+        "afinidade": 0.42, "artista": 0.16, "genero": 0.04, "similaridade": 0.10,
+        "transicao": 0.04, "coocorrencia": 0.04, "popularidade": 0.08, "novidade": 0.02,
+        "frescor": 0.06,
+    },
+    "equilibrado": {
+        "afinidade": 0.30, "artista": 0.12, "genero": 0.10, "similaridade": 0.12,
+        "transicao": 0.08, "coocorrencia": 0.08, "popularidade": 0.09, "novidade": 0.06,
+        "frescor": 0.05,
+    },
+    "explorar": {
+        "afinidade": 0.16, "artista": 0.08, "genero": 0.16, "similaridade": 0.10,
+        "transicao": 0.06, "coocorrencia": 0.12, "popularidade": 0.06, "novidade": 0.16,
+        "frescor": 0.06,
+    },
 }
+
+# Lambda do MMR e cotas de diversidade para cada nível pedido.
+_DIVERSIDADE = {
+    "baixa": {"lambda": 0.88, "artista": 3, "genero": 3, "album": 3},
+    "media": {"lambda": 0.72, "artista": COTA_ARTISTA, "genero": COTA_GENERO, "album": COTA_ALBUM},
+    "alta": {"lambda": 0.52, "artista": 1, "genero": 1, "album": 1},
+}
+
+PESOS_RANKING = PESOS_MODO[MODO_PADRAO]
 
 _PARADAS = {
     "the", "a", "o", "e", "de", "da", "do", "das", "dos", "feat", "ft", "official",
@@ -60,8 +96,37 @@ _PARADAS = {
     "with", "and", "in", "of", "ao", "vivo", "live", "hd", "hq", "mv", "clip",
 }
 
-_cache: dict[int, tuple[float, list[dict]]] = {}
+PREFERENCIAS_PADRAO = {
+    "modo": MODO_PADRAO,
+    "diversidade": DIVERSIDADE_PADRAO,
+    "incluir_descobertas": "1",
+    "sementes": "",   # JSON com os artistas/gêneros escolhidos no cold start
+}
+
+_cache: dict[int, tuple[float, dict]] = {}
+_cache_coocorrencia: dict[int, tuple[float, dict[str, dict[str, float]]]] = {}
+_tabelas_cache: dict[int, set[str]] = {}
 _ultima_poda = 0.0
+
+
+# ---------------------------------------------------------------- banco
+
+def _tabelas(conn: sqlite3.Connection) -> set[str]:
+    """Quais tabelas existem. Os testes montam bancos parciais; o motor não pode quebrar."""
+    chave = id(conn)
+    guardado = _tabelas_cache.get(chave)
+    if guardado is not None:
+        return guardado
+    try:
+        nomes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    except sqlite3.Error:
+        nomes = set()
+    _tabelas_cache[chave] = nomes
+    return nomes
+
+
+def _tem(conn: sqlite3.Connection, tabela: str) -> bool:
+    return tabela in _tabelas(conn)
 
 
 def garantir_schema(conn: sqlite3.Connection) -> None:
@@ -77,6 +142,7 @@ CREATE INDEX IF NOT EXISTS ix_eventos_vid ON eventos(vid, ts);
 """
     )
     conn.commit()
+    _tabelas_cache.pop(id(conn), None)
     podar(conn)
 
 
@@ -107,7 +173,7 @@ def registrar(conn: sqlite3.Connection, uid: int, vid: str, tipo: str,
         conn.commit()
     except sqlite3.Error:
         return
-    _cache.pop(int(uid), None)
+    invalida_cache(int(uid))
     podar(conn, agora)
 
 
@@ -141,6 +207,171 @@ def _normalizar(valores: dict[str, float]) -> dict[str, float]:
     if maior <= 0:
         return {k: 0.0 for k in valores}
     return {k: max(0.0, v) / maior for k, v in valores.items()}
+
+
+def _titulo_base(titulo) -> str:
+    """"Get Lucky (feat. …)" e "Get Lucky - Radio Edit" contam como a mesma música."""
+    t = re.sub(r"[\(\[\{].*?[\)\]\}]", " ", str(titulo or ""))
+    t = re.split(r"\s[-–—]\s", t)[0]
+    return t
+
+
+def _chave(titulo, artista) -> tuple[str, str]:
+    """(artista, título) sem acento, caixa, versão ou pontuação — para não repetir."""
+    def limpa(t):
+        t = "".join(c for c in str(t or "").lower() if c.isalnum() or c.isspace())
+        return " ".join(t.split())
+    return (_artista_base(limpa(artista)).replace(" ", ""),
+            limpa(_titulo_base(titulo)).replace(" ", ""))
+
+
+def _periodo_do_dia(hora: int) -> str:
+    if 5 <= hora < 12:
+        return "manhã"
+    if 12 <= hora < 18:
+        return "tarde"
+    if 18 <= hora < 23:
+        return "noite"
+    return "madrugada"
+
+
+# ---------------------------------------------------------------- preferências
+
+def preferencias(conn: sqlite3.Connection, uid: int) -> dict[str, str]:
+    """Modo, diversidade e descobertas ligadas — com os padrões quando não há nada salvo."""
+    prefs = dict(PREFERENCIAS_PADRAO)
+    if not _tem(conn, "preferencias_reco"):
+        return prefs
+    try:
+        for linha in conn.execute("SELECT chave, valor FROM preferencias_reco WHERE uid=?",
+                                  (int(uid),)):
+            if linha["chave"] in prefs:
+                prefs[linha["chave"]] = str(linha["valor"] if linha["valor"] is not None else "")
+    except sqlite3.Error:
+        return prefs
+    if prefs.get("modo") not in MODOS:
+        prefs["modo"] = MODO_PADRAO
+    if prefs.get("diversidade") not in DIVERSIDADES:
+        prefs["diversidade"] = DIVERSIDADE_PADRAO
+    return prefs
+
+
+def salvar_preferencias(conn: sqlite3.Connection, uid: int, dados: dict,
+                        agora: float | None = None) -> dict[str, str]:
+    """Grava só as chaves conhecidas e devolve o estado final (para o painel refletir)."""
+    agora = time.time() if agora is None else agora
+    if not _tem(conn, "preferencias_reco"):
+        return preferencias(conn, uid)
+    for chave, valor in (dados or {}).items():
+        if chave not in PREFERENCIAS_PADRAO:
+            continue
+        if chave == "modo" and valor not in MODOS:
+            raise ValueError("Modo inválido.")
+        if chave == "diversidade" and valor not in DIVERSIDADES:
+            raise ValueError("Diversidade inválida.")
+        if chave == "incluir_descobertas":
+            valor = "1" if str(valor) in ("1", "true", "True", "sim") else "0"
+        conn.execute("INSERT OR REPLACE INTO preferencias_reco(uid,chave,valor,ts) VALUES(?,?,?,?)",
+                     (int(uid), chave, str(valor), agora))
+    conn.commit()
+    invalida_cache(int(uid))
+    return preferencias(conn, uid)
+
+
+# ---------------------------------------------------------------- artistas banidos
+
+def artistas_banidos(conn: sqlite3.Connection, uid: int) -> set[str]:
+    if not _tem(conn, "artistas_banidos"):
+        return set()
+    try:
+        return {r["artista_norm"] for r in conn.execute(
+            "SELECT artista_norm FROM artistas_banidos WHERE uid=?", (int(uid),))}
+    except sqlite3.Error:
+        return set()
+
+
+def banir_artista(conn: sqlite3.Connection, uid: int, artista: str,
+                  agora: float | None = None) -> bool:
+    norm = _artista_base(artista)
+    if not norm or not _tem(conn, "artistas_banidos"):
+        return False
+    conn.execute("INSERT OR REPLACE INTO artistas_banidos(uid,artista_norm,ts) VALUES(?,?,?)",
+                 (int(uid), norm, time.time() if agora is None else agora))
+    conn.commit()
+    invalida_cache(int(uid))
+    return True
+
+
+def desbanir_artista(conn: sqlite3.Connection, uid: int, artista: str) -> bool:
+    norm = _artista_base(artista)
+    if not norm or not _tem(conn, "artistas_banidos"):
+        return False
+    cur = conn.execute("DELETE FROM artistas_banidos WHERE uid=? AND artista_norm=?",
+                       (int(uid), norm))
+    conn.commit()
+    invalida_cache(int(uid))
+    return bool(cur.rowcount)
+
+
+# ---------------------------------------------------------------- impressões
+
+def registrar_impressao(conn: sqlite3.Connection, uid: int, vids, superficie: str = "",
+                        agora: float | None = None) -> int:
+    """Marca o que foi mostrado ao usuário (serve para punir o que ele ignora)."""
+    if not _tem(conn, "impressoes_reco"):
+        return 0
+    agora = time.time() if agora is None else agora
+    linhas = [(int(uid), str(vid), str(superficie or "")[:40], agora)
+              for vid in (vids or []) if vid]
+    if not linhas:
+        return 0
+    try:
+        conn.executemany("INSERT INTO impressoes_reco(uid,vid,superficie,ts,clique) "
+                         "VALUES(?,?,?,?,0)", linhas)
+        conn.commit()
+    except sqlite3.Error:
+        return 0
+    return len(linhas)
+
+
+def registrar_clique(conn: sqlite3.Connection, uid: int, vid: str,
+                     agora: float | None = None) -> bool:
+    """O usuário agiu sobre uma sugestão: a última impressão daquela faixa vira clique."""
+    if not _tem(conn, "impressoes_reco") or not vid:
+        return False
+    try:
+        linha = conn.execute(
+            "SELECT id FROM impressoes_reco WHERE uid=? AND vid=? ORDER BY ts DESC LIMIT 1",
+            (int(uid), str(vid))).fetchone()
+        if not linha:
+            return False
+        conn.execute("UPDATE impressoes_reco SET clique=1, ts=? WHERE id=?",
+                     (time.time() if agora is None else agora, linha["id"]))
+        conn.commit()
+    except sqlite3.Error:
+        return False
+    invalida_cache(int(uid))
+    return True
+
+
+def _ignorados(conn: sqlite3.Connection, uid: int, agora: float) -> dict[str, float]:
+    """0..1 por faixa: quanto do que foi mostrado nesses dias o usuário simplesmente ignorou."""
+    if not _tem(conn, "impressoes_reco"):
+        return {}
+    corte = agora - IMPRESSAO_DIAS * 86400
+    total: dict[str, int] = defaultdict(int)
+    cliques: dict[str, int] = defaultdict(int)
+    try:
+        for r in conn.execute(
+                "SELECT vid, COUNT(*) AS n, SUM(clique) AS c FROM impressoes_reco "
+                "WHERE uid=? AND ts>=? GROUP BY vid", (int(uid), corte)):
+            total[r["vid"]] = int(r["n"] or 0)
+            cliques[r["vid"]] = int(r["c"] or 0)
+    except sqlite3.Error:
+        return {}
+    # Uma impressão só não diz nada: a partir de duas sem clique a faixa começa a cair.
+    return {vid: max(0.0, 1.0 - cliques[vid] / n) * min(1.0, (n - 1) / 3.0)
+            for vid, n in total.items() if n >= 2}
 
 
 # ---------------------------------------------------------------- sinais
@@ -228,21 +459,187 @@ def similaridade(a: dict, b: dict, playlist_a: set[str], playlist_b: set[str],
     return min(1.0, s)
 
 
-def _motivo(item: dict, componentes: dict[str, float], vizinho: str | None) -> str:
-    """Explica a sugestão pelo componente que mais pesou (é o que o usuário entende)."""
-    if item.get("favorita") and componentes["afinidade"] >= 0.5:
-        return "Favorita sua"
-    if componentes["afinidade"] >= 0.75 and int(item.get("tocadas") or 0) >= 3:
-        return "Você ouve sempre"
-    pesos = {
-        "similaridade": componentes["similaridade"] * PESOS_RANKING["similaridade"],
-        "artista": componentes["artista"] * PESOS_RANKING["artista"],
-        "afinidade": componentes["afinidade"] * PESOS_RANKING["afinidade"],
-        "popularidade": componentes["popularidade"] * PESOS_RANKING["popularidade"],
-        "novidade": componentes["novidade"] * PESOS_RANKING["novidade"],
+# ---------------------------------------------------------------- metadados
+
+def genero_da_faixa(conn: sqlite3.Connection, vid: str, artista: str | None = None) -> str:
+    """Gênero conhecido da faixa/artista — vazio quando não há metadado. Nunca bloqueia."""
+    if _tem(conn, "artistas_meta") and artista:
+        try:
+            linha = conn.execute("SELECT genero FROM artistas_meta WHERE artista_norm=?",
+                                 (_artista_base(artista),)).fetchone()
+            if linha and linha["genero"]:
+                return str(linha["genero"])
+        except sqlite3.Error:
+            pass
+    return ""
+
+
+def album_da_faixa(conn: sqlite3.Connection, vid: str) -> str:
+    if not _tem(conn, "faixas_meta"):
+        return ""
+    try:
+        linha = conn.execute("SELECT album FROM faixas_meta WHERE vid=?", (str(vid),)).fetchone()
+        return str(linha["album"] or "") if linha else ""
+    except sqlite3.Error:
+        return ""
+
+
+def gravar_meta_faixa(conn: sqlite3.Connection, vid: str, album: str = "", ano: int = 0,
+                      popularidade: int = 0, agora: float | None = None) -> None:
+    if not _tem(conn, "faixas_meta") or not vid:
+        return
+    try:
+        conn.execute("INSERT OR REPLACE INTO faixas_meta(vid,album,ano,popularidade,atualizado) "
+                     "VALUES(?,?,?,?,?)",
+                     (str(vid), str(album or "")[:200], int(ano or 0), int(popularidade or 0),
+                      time.time() if agora is None else agora))
+        conn.commit()
+    except sqlite3.Error:
+        return
+
+
+def gravar_meta_artista(conn: sqlite3.Connection, artista: str, artista_id: str = "",
+                        genero: str = "", genero_id: str = "",
+                        agora: float | None = None) -> None:
+    norm = _artista_base(artista)
+    if not _tem(conn, "artistas_meta") or not norm:
+        return
+    try:
+        conn.execute("INSERT OR REPLACE INTO artistas_meta"
+                     "(artista_norm,artista_id,genero,genero_id,atualizado) VALUES(?,?,?,?,?)",
+                     (norm, str(artista_id or ""), str(genero or "")[:80], str(genero_id or ""),
+                      time.time() if agora is None else agora))
+        conn.commit()
+    except sqlite3.Error:
+        return
+
+
+# ---------------------------------------------------------------- perfil e contexto
+
+def contexto(conn: sqlite3.Connection, uid: int, agora: float | None = None) -> dict:
+    """Onde o usuário está agora: últimas faixas, hora do dia e gênero dominante."""
+    agora = time.time() if agora is None else agora
+    recentes = [r["vid"] for r in conn.execute(
+        "SELECT vid, ts FROM eventos WHERE uid=? AND tipo='play' AND ts>=? "
+        "ORDER BY ts DESC, id DESC LIMIT 10", (int(uid), agora - 7 * 86400))]
+    unicos = []
+    for vid in recentes:
+        if vid not in unicos:
+            unicos.append(vid)
+    hora = time.localtime(agora).tm_hour
+    generos: dict[str, float] = defaultdict(float)
+    for pos, vid in enumerate(unicos):
+        linha = conn.execute("SELECT artista FROM faixas WHERE id=?", (vid,)).fetchone()
+        genero = genero_da_faixa(conn, vid, linha["artista"] if linha else "")
+        if genero:
+            generos[genero] += 1.0 / (1 + pos)
+    dominante = max(generos, key=generos.get) if generos else ""
+    return {"recentes": unicos, "ultima": unicos[0] if unicos else "",
+            "hora": hora, "periodo": _periodo_do_dia(hora),
+            "generos": dict(generos), "genero_dominante": dominante}
+
+
+def transicoes(conn: sqlite3.Connection, uid: int, agora: float | None = None,
+               janela_min: float = 40.0) -> dict[tuple[str, str], float]:
+    """Depois desta, aquela: pares consecutivos na mesma sessão, com decaimento."""
+    agora = time.time() if agora is None else agora
+    corte = agora - 90 * 86400
+    historico = [(r["vid"], r["ts"]) for r in conn.execute(
+        "SELECT vid, ts FROM eventos WHERE uid=? AND tipo='play' AND ts>=? ORDER BY ts, id",
+        (int(uid), corte))]
+    pares: dict[tuple[str, str], float] = defaultdict(float)
+    anterior = None
+    for vid, ts in historico:
+        if anterior and anterior != vid and ts - anterior[1] <= janela_min * 60:
+            pares[(anterior[0], vid)] += _decaimento(ts, agora)
+        anterior = (vid, ts)
+    return dict(pares)
+
+
+def coocorrencia(conn: sqlite3.Connection, uid: int,
+                 agora: float | None = None) -> dict[str, dict[str, float]]:
+    """Item-item: "quem ouve X também ouve Y" nas outras contas e nas playlists."""
+    agora = time.time() if agora is None else agora
+    guardado = _cache_coocorrencia.get(int(uid))
+    if guardado and agora - guardado[0] < COOCORRENCIA_SEG:
+        return guardado[1]
+
+    por_usuario: dict[int, set[str]] = defaultdict(set)
+    for r in conn.execute("SELECT uid, vid FROM biblioteca WHERE uid<>?", (int(uid),)):
+        por_usuario[int(r["uid"])].add(str(r["vid"]))
+    for r in conn.execute("SELECT uid, vid FROM playlist_tracks_local WHERE uid<>?", (int(uid),)):
+        por_usuario[int(r["uid"])].add(str(r["vid"]))
+    for r in conn.execute("SELECT DISTINCT uid, vid FROM eventos WHERE uid<>? AND tipo='play'",
+                          (int(uid),)):
+        por_usuario[int(r["uid"])].add(str(r["vid"]))
+
+    mapa: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    for itens in por_usuario.values():
+        lista = sorted(itens)[:60]
+        peso = 1.0 / math.sqrt(len(lista)) if lista else 0.0
+        for i, a in enumerate(lista):
+            for b in lista[i + 1:]:
+                mapa[a][b] += peso
+                mapa[b][a] += peso
+    # Normaliza por faixa para o sinal ficar em 0..1.
+    final: dict[str, dict[str, float]] = {}
+    for vid, vizinhos in mapa.items():
+        maior = max(vizinhos.values()) or 1.0
+        final[vid] = {k: v / maior for k, v in vizinhos.items()}
+    _cache_coocorrencia[int(uid)] = (agora, final)
+    return final
+
+
+def perfil_gosto(conn: sqlite3.Connection, uid: int, agora: float | None = None) -> dict:
+    """Afinidade normalizada por faixa, artista e gênero + o que evitar."""
+    agora = time.time() if agora is None else agora
+    faixa = afinidades(conn, uid, agora)
+    artista: dict[str, float] = defaultdict(float)
+    genero: dict[str, float] = defaultdict(float)
+    favoritas: set[str] = set()
+    titulos: dict[str, dict] = {}
+    for r in conn.execute(
+            "SELECT f.id AS vid, f.titulo, f.artista, b.favorita FROM biblioteca b "
+            "JOIN faixas f ON f.id=b.vid WHERE b.uid=?", (int(uid),)):
+        nota = faixa.get(r["vid"], 0.0)
+        titulos[r["vid"]] = {"titulo": r["titulo"], "artista": r["artista"]}
+        if r["favorita"]:
+            favoritas.add(r["vid"])
+        if nota <= 0:
+            continue
+        base = _artista_base(r["artista"])
+        if base:
+            artista[base] += nota
+        g = genero_da_faixa(conn, r["vid"], r["artista"])
+        if g:
+            genero[g] += nota
+    return {
+        "faixa": faixa,
+        "artista": dict(artista),
+        "genero": dict(genero),
+        "favoritas": favoritas,
+        "banidos": artistas_banidos(conn, uid),
+        "titulos": titulos,
+        "contexto": contexto(conn, uid, agora),
     }
-    maior = max(pesos, key=pesos.get)
-    if pesos[maior] <= 0.02:
+
+
+# ---------------------------------------------------------------- explicação
+
+def _motivo(item: dict, componentes: dict[str, float], vizinho: str | None,
+            genero: str = "", pesos: dict[str, float] | None = None) -> str:
+    """Explica a sugestão pelo componente que mais pesou (é o que o usuário entende)."""
+    pesos = pesos or PESOS_MODO[MODO_PADRAO]
+    if item.get("favorita") and componentes.get("afinidade", 0.0) >= 0.5:
+        return "Favorita sua"
+    if componentes.get("afinidade", 0.0) >= 0.75 and int(item.get("tocadas") or 0) >= 3:
+        return "Você ouve sempre"
+    # A ordem importa: em empate a popularidade vem antes da novidade (cold start).
+    ordem = ("similaridade", "artista", "afinidade", "popularidade", "novidade",
+             "transicao", "coocorrencia", "genero", "frescor")
+    contribuicoes = {nome: componentes.get(nome, 0.0) * pesos.get(nome, 0.0) for nome in ordem}
+    maior = max(contribuicoes, key=contribuicoes.get)
+    if contribuicoes[maior] <= 0.02:
         return "Sugestão do VYBE"
     if maior == "similaridade" and vizinho:
         curto = vizinho if len(vizinho) <= 28 else vizinho[:27].rstrip() + "…"
@@ -253,21 +650,110 @@ def _motivo(item: dict, componentes: dict[str, float], vizinho: str | None) -> s
         return "Você ouve bastante"
     if maior == "popularidade":
         return "Popular no VYBE"
+    if maior == "transicao" and vizinho:
+        curto = vizinho if len(vizinho) <= 24 else vizinho[:23].rstrip() + "…"
+        return f"Costuma vir depois de {curto}"
+    if maior == "coocorrencia":
+        return "Combina com o que você ouve"
+    if maior == "genero" and genero:
+        return f"Do gênero {genero}"
+    if maior == "frescor":
+        return "Redescubra"
     return "Nova para você"
+
+
+# ---------------------------------------------------------------- diversidade
+
+def _sim_candidatos(a: dict, b: dict) -> float:
+    """Quão parecidos dois candidatos são, para o MMR não repetir o mesmo perfil."""
+    if a.get("base_artista") and a.get("base_artista") == b.get("base_artista"):
+        return 1.0
+    s = 0.0
+    if a.get("album") and a.get("album") == b.get("album"):
+        s = 0.7
+    if a.get("genero") and a.get("genero") == b.get("genero"):
+        s = max(s, 0.55)
+    ta, tb = a.get("tokens") or set(), b.get("tokens") or set()
+    if ta and tb:
+        s = max(s, 0.3 * len(ta & tb) / len(ta | tb))
+    return s
+
+
+def diversificar_mmr(candidatos: list[dict], limite: int, lam: float = 0.72,
+                     cota_artista: int = COTA_ARTISTA, cota_genero: int = COTA_GENERO,
+                     cota_album: int = COTA_ALBUM) -> list[dict]:
+    """Escolha gulosa com penalidade de similaridade (MMR) e cotas por artista/gênero/álbum."""
+    if not candidatos or limite <= 0:
+        return []
+    maior = max((c["score"] for c in candidatos), default=0.0) or 1.0
+    for c in candidatos:
+        c["score_norm"] = max(0.0, c["score"]) / maior
+
+    restantes = list(candidatos)
+    escolhidos: list[dict] = []
+    contagem = {"artista": defaultdict(int), "genero": defaultdict(int), "album": defaultdict(int)}
+
+    def cabe(c: dict, com_cota: bool) -> bool:
+        if not com_cota:
+            return True
+        if cota_artista and contagem["artista"][c.get("base_artista") or ""] >= cota_artista:
+            return False
+        if cota_genero and c.get("genero") and contagem["genero"][c["genero"]] >= cota_genero:
+            return False
+        if cota_album and c.get("album") and contagem["album"][c["album"]] >= cota_album:
+            return False
+        return True
+
+    def escolher(com_cota: bool) -> bool:
+        melhor, melhor_valor = None, -1e9
+        for c in restantes:
+            if not cabe(c, com_cota):
+                continue
+            sim = max((_sim_candidatos(c, e) for e in escolhidos), default=0.0)
+            valor = lam * c["score_norm"] - (1.0 - lam) * sim
+            if valor > melhor_valor:
+                melhor, melhor_valor = c, valor
+        if melhor is None:
+            return False
+        escolhidos.append(melhor)
+        restantes.remove(melhor)
+        contagem["artista"][melhor.get("base_artista") or ""] += 1
+        if melhor.get("genero"):
+            contagem["genero"][melhor["genero"]] += 1
+        if melhor.get("album"):
+            contagem["album"][melhor["album"]] += 1
+        return True
+
+    while restantes and len(escolhidos) < limite:
+        if not escolher(True):
+            break
+    while restantes and len(escolhidos) < limite:   # biblioteca pequena: cede as cotas
+        if not escolher(False):
+            break
+    return escolhidos[:limite]
 
 
 # ---------------------------------------------------------------- ranking
 
 def recomendar(conn: sqlite3.Connection, uid: int, limite: int = 16,
                excluir: set[str] | tuple[str, ...] = (), agora: float | None = None,
-               diversificar: bool = True, usar_cache: bool = True) -> list[dict]:
+               diversificar: bool = True, usar_cache: bool = True,
+               modo: str | None = None, diversidade: str | None = None) -> list[dict]:
     """Lista de faixas recomendadas, da maior nota para a menor.
 
     Cada item traz id/titulo/artista/duracao (formato antigo, o painel já usa) mais
     `motivo`, `score` e os componentes, para depurar.
     """
     agora = time.time() if agora is None else agora
-    chave_cache = (int(uid), limite, tuple(sorted(excluir)), bool(diversificar))
+    prefs = preferencias(conn, uid)
+    modo = modo if modo in MODOS else prefs["modo"]
+    diversidade = diversidade if diversidade in DIVERSIDADES else prefs["diversidade"]
+    pesos = PESOS_MODO[modo]
+
+    excluidos = {str(x) for x in excluir}
+    ctx = contexto(conn, uid, agora)
+    chave_cache = (int(uid), int(limite), tuple(sorted(excluidos)), bool(diversificar),
+                   modo, diversidade, tuple(ctx["recentes"][:3]))
     if usar_cache:
         guardado = _cache.get(int(uid))
         if guardado and agora - guardado[0] < CACHE_SEG and guardado[1].get("chave") == chave_cache:
@@ -283,9 +769,15 @@ def recomendar(conn: sqlite3.Connection, uid: int, limite: int = 16,
         return []
 
     por_id = {f["id"]: f for f in catalogo}
-    afin = afinidades(conn, uid, agora)
+    perfil = perfil_gosto(conn, uid, agora)
+    afin = perfil["faixa"]
+    banidos = perfil["banidos"]
     listas = _playlists(conn, uid)
     sessoes = _sessoes(conn, uid, agora)
+    trans = transicoes(conn, uid, agora)
+    cooc = coocorrencia(conn, uid, agora)
+    ignorados = _ignorados(conn, uid, agora)
+    genero_usuario = _normalizar(perfil["genero"])
 
     popularidade_bruta = {
         r["vid"]: math.log1p(r["tot"] or 0) * (0.5 + 0.5 * _decaimento(r["ultima"], agora))
@@ -305,9 +797,10 @@ def recomendar(conn: sqlite3.Connection, uid: int, limite: int = 16,
         (f for f in catalogo if (f.get("ultima") or 0) > 0),
         key=lambda f: f.get("ultima") or 0, reverse=True,
     )[:ANCORAS]
+    ultima = ctx["ultima"]
+    nome_ultima = (por_id.get(ultima) or {}).get("titulo") if ultima else None
 
     tocadas_usuario = sum(int(f.get("tocadas") or 0) for f in catalogo)
-    excluidos = {str(x) for x in excluir}
     recentes_bloqueados = {
         f["id"] for f in catalogo
         if (f.get("ultima") or 0) and (agora - f["ultima"]) < REPETICAO_HORAS * 3600
@@ -317,6 +810,9 @@ def recomendar(conn: sqlite3.Connection, uid: int, limite: int = 16,
     for f in catalogo:
         vid = f["id"]
         if vid in excluidos:
+            continue
+        base_artista = _artista_base(f.get("artista"))
+        if base_artista and base_artista in banidos:
             continue
         bloqueado = vid in recentes_bloqueados
         if bloqueado and len(catalogo) > 8:
@@ -333,55 +829,63 @@ def recomendar(conn: sqlite3.Connection, uid: int, limite: int = 16,
                 if melhor_sim >= 1.0:
                     break
 
+        genero = genero_da_faixa(conn, vid, f.get("artista"))
+        componente_transicao = trans.get((ultima, vid), 0.0) if ultima else 0.0
+        componente_cooc = max((cooc.get(vid, {}) or {}).values(), default=0.0)
+        ultima_ts = f.get("ultima") or 0
+        # Frescor: faixa conhecida mas parada há semanas volta como "redescubra".
+        if ultima_ts and int(f.get("tocadas") or 0) >= 2:
+            dias = (agora - ultima_ts) / 86400.0
+            frescor = min(1.0, dias / 30.0) if dias <= 120 else 0.0
+        else:
+            frescor = 0.0
+
         componentes = {
             "afinidade": afin.get(vid, 0.0),
             "similaridade": melhor_sim,
-            "artista": artista_nota.get(_artista_base(f.get("artista")), 0.0),
+            "artista": artista_nota.get(base_artista, 0.0),
+            "genero": genero_usuario.get(genero, 0.0) if genero else 0.0,
+            "transicao": componente_transicao,
+            "coocorrencia": componente_cooc,
             "popularidade": popularidade_bruta.get(vid, 0.0),
             "novidade": math.sqrt(2 * math.log(tocadas_usuario + 2) / (int(f.get("tocadas") or 0) + 1)),
+            "frescor": frescor,
         }
-        candidatos.append({"faixa": f, "componentes": componentes, "vizinho": vizinho})
+        candidatos.append({
+            "faixa": f, "componentes": componentes, "vizinho": vizinho,
+            "base_artista": base_artista, "genero": genero,
+            "album": album_da_faixa(conn, vid), "tokens": _tokens(f.get("titulo")),
+            "ignorado": ignorados.get(vid, 0.0),
+        })
 
     if not candidatos:
         return []
 
     # Normaliza cada componente para 0..1 antes de somar (escalas muito diferentes).
-    for nome in PESOS_RANKING:
-        normal = _normalizar({c["faixa"]["id"]: c["componentes"][nome] for c in candidatos})
+    for nome in pesos:
+        normal = _normalizar({c["faixa"]["id"]: c["componentes"].get(nome, 0.0)
+                              for c in candidatos})
         for c in candidatos:
             c["componentes"][nome] = normal.get(c["faixa"]["id"], 0.0)
 
     for c in candidatos:
         f = c["faixa"]
-        nota = sum(PESOS_RANKING[nome] * c["componentes"][nome] for nome in PESOS_RANKING)
-        ultima = f.get("ultima") or 0
-        if ultima:
-            horas = (agora - ultima) / 3600.0
+        nota = sum(pesos[nome] * c["componentes"].get(nome, 0.0) for nome in pesos)
+        nota -= 0.10 * c["ignorado"]          # mostrado várias vezes e ignorado
+        ultima_ts = f.get("ultima") or 0
+        if ultima_ts:
+            horas = (agora - ultima_ts) / 3600.0
             if horas < 6:
                 nota *= 0.55 + 0.075 * max(0.0, horas)  # castigo por repetição recente
         c["score"] = nota
-        c["motivo"] = _motivo(f, c["componentes"], c["vizinho"])
+        c["motivo"] = _motivo(f, c["componentes"], c["vizinho"], c["genero"], pesos)
 
     candidatos.sort(key=lambda c: c["score"], reverse=True)
 
     if diversificar:
-        escolhidos, por_artista = [], defaultdict(int)
-        for c in candidatos:
-            artista = _artista_base(c["faixa"].get("artista"))
-            if por_artista[artista] >= COTA_ARTISTA:
-                continue
-            escolhidos.append(c)
-            por_artista[artista] += 1
-            if len(escolhidos) >= limite:
-                break
-        if len(escolhidos) < limite:  # biblioteca pequena: completa sem a cota
-            ja = {c["faixa"]["id"] for c in escolhidos}
-            for c in candidatos:
-                if c["faixa"]["id"] in ja:
-                    continue
-                escolhidos.append(c)
-                if len(escolhidos) >= limite:
-                    break
+        regra = _DIVERSIDADE[diversidade]
+        escolhidos = diversificar_mmr(candidatos, limite, regra["lambda"],
+                                      regra["artista"], regra["genero"], regra["album"])
     else:
         escolhidos = candidatos[:limite]
 
@@ -392,6 +896,7 @@ def recomendar(conn: sqlite3.Connection, uid: int, limite: int = 16,
         "duracao": c["faixa"].get("duracao") or 0,
         "tocadas": int(c["faixa"].get("tocadas") or 0),
         "favorita": int(c["faixa"].get("favorita") or 0),
+        "genero": c["genero"] or "",
         "motivo": c["motivo"],
         "score": round(c["score"], 5),
         "sinais": {k: round(v, 4) for k, v in c["componentes"].items()},
@@ -403,22 +908,6 @@ def recomendar(conn: sqlite3.Connection, uid: int, limite: int = 16,
 
 
 # ------------------------------------------------- descobertas fora da biblioteca
-
-def _titulo_base(titulo) -> str:
-    """"Get Lucky (feat. …)" e "Get Lucky - Radio Edit" contam como a mesma música."""
-    t = re.sub(r"[\(\[\{].*?[\)\]\}]", " ", str(titulo or ""))
-    t = re.split(r"\s[-–—]\s", t)[0]
-    return t
-
-
-def _chave(titulo, artista) -> tuple[str, str]:
-    """(artista, título) sem acento, caixa, versão ou pontuação — para não repetir."""
-    def limpa(t):
-        t = "".join(c for c in str(t or "").lower() if c.isalnum() or c.isspace())
-        return " ".join(t.split())
-    return (_artista_base(limpa(artista)).replace(" ", ""),
-            limpa(_titulo_base(titulo)).replace(" ", ""))
-
 
 def perfil_artistas(conn: sqlite3.Connection, uid: int, limite: int = 3,
                     agora: float | None = None) -> list[tuple[str, float]]:
@@ -441,6 +930,14 @@ def perfil_artistas(conn: sqlite3.Connection, uid: int, limite: int = 3,
         nome_bonito.setdefault(base, str(r["artista"] or "").strip())
     ordenado = sorted(acumulado.items(), key=lambda kv: kv[1], reverse=True)[:max(1, limite)]
     return [(nome_bonito.get(base) or base, round(nota, 4)) for base, nota in ordenado]
+
+
+def perfil_generos(conn: sqlite3.Connection, uid: int, limite: int = 2,
+                   agora: float | None = None) -> list[tuple[str, float]]:
+    """Gêneros que mais pesam no seu histórico (só existe com metadados do catálogo)."""
+    perfil = perfil_gosto(conn, uid, agora)
+    generos = sorted(perfil["genero"].items(), key=lambda kv: kv[1], reverse=True)
+    return [(nome, round(nota, 4)) for nome, nota in generos[:max(1, limite)]]
 
 
 def artistas_da_biblioteca(conn: sqlite3.Connection, uid: int) -> dict[str, int]:
@@ -468,25 +965,33 @@ def _pulados(conn: sqlite3.Connection, uid: int, agora: float, dias: int = 45) -
 
 
 def descobertas(conn: sqlite3.Connection, uid: int, candidatos: list[dict],
-                limite: int = 8, agora: float | None = None) -> list[dict]:
+                limite: int = 8, agora: float | None = None,
+                modo: str | None = None) -> list[dict]:
     """Ranqueia faixas de fora da biblioteca.
 
     Cada candidato vem do catálogo com `titulo`, `artista`, `duracao`, `popularidade`
-    (rank do Deezer), `origem` ("artista", "relacionado" ou "popular") e `via` (o artista
-    seu que puxou a sugestão). Devolve os escolhidos com `motivo` e `score`.
+    (rank do Deezer), `origem` ("artista", "relacionado", "genero", "album" ou "popular")
+    e `via` (o artista/gênero/álbum que puxou a sugestão). Devolve os escolhidos com
+    `motivo` e `score`.
     """
     agora = time.time() if agora is None else agora
     if not candidatos:
         return []
+    modo = modo if modo in MODOS else preferencias(conn, uid)["modo"]
 
     perfil = perfil_artistas(conn, uid, 12, agora)
     topo = max((nota for _, nota in perfil), default=0.0) or 1.0
     afinidade = {_artista_base(nome): nota / topo for nome, nota in perfil}
+    generos = perfil_generos(conn, uid, 8, agora)
+    topo_genero = max((nota for _, nota in generos), default=0.0) or 1.0
+    generos_usuario = {nome: nota / topo_genero for nome, nota in generos}
     conhecidos = artistas_da_biblioteca(conn, uid)
+    banidos = artistas_banidos(conn, uid)
     na_biblioteca = {_chave(r["titulo"], r["artista"]) for r in conn.execute(
         "SELECT f.titulo, f.artista FROM biblioteca b JOIN faixas f ON f.id=b.vid WHERE b.uid=?",
         (int(uid),))}
     pulados = _pulados(conn, uid, agora)
+    ignorados = _ignorados(conn, uid, agora)
 
     vistos: set[tuple[str, str]] = set()
     notas = []
@@ -497,6 +1002,8 @@ def descobertas(conn: sqlite3.Connection, uid: int, candidatos: list[dict],
         vistos.add(chave)
 
         base = _artista_base(c.get("artista"))
+        if base and base in banidos:
+            continue
         via = _artista_base(c.get("via"))
         origem = c.get("origem") or "relacionado"
         conhecido = conhecidos.get(base, 0)
@@ -506,6 +1013,10 @@ def descobertas(conn: sqlite3.Connection, uid: int, candidatos: list[dict],
             relacao = 1.0
         elif origem == "popular":
             relacao = 0.5
+        elif origem == "genero":
+            relacao = 0.55 + 0.45 * generos_usuario.get(str(c.get("via") or ""), 0.0)
+        elif origem == "album":
+            relacao = 0.7
         else:
             relacao = 0.45 + 0.55 * afinidade.get(via, 0.0)
         novidade = 1.0 if not conhecido else max(0.0, 0.45 - 0.07 * conhecido)
@@ -515,10 +1026,19 @@ def descobertas(conn: sqlite3.Connection, uid: int, candidatos: list[dict],
 
         nota = (0.35 * afin + 0.25 * relacao + 0.20 * novidade
                 + 0.15 * popularidade - 0.30 * saturacao)
+        nota -= 0.12 * ignorados.get(_chave(c.get("titulo"), c.get("artista"))[1], 0.0)
+        if modo == "explorar":
+            nota += 0.12 * novidade - 0.06 * afin
+        elif modo == "familiar":
+            nota += 0.12 * afin - 0.05 * novidade
         if origem == "artista":
             motivo = f"Mais de {c.get('artista')}" if conhecido else f"Novo: {c.get('artista')}"
         elif origem == "popular":
             motivo = "Popular no VYBE"
+        elif origem == "genero":
+            motivo = f"Do gênero {c.get('via')}"
+        elif origem == "album":
+            motivo = f"Do álbum {c.get('via')}"
         else:
             motivo = f"Porque você ouve {c.get('via')}"
         notas.append({"candidato": c, "score": nota, "motivo": motivo, "base": base})
@@ -547,14 +1067,33 @@ def descobertas(conn: sqlite3.Connection, uid: int, candidatos: list[dict],
 
 
 def escolher_autoplay(conn: sqlite3.Connection, uid: int,
-                      excluir: set[str] | tuple[str, ...] = ()) -> dict | None:
+                      excluir: set[str] | tuple[str, ...] = (),
+                      modo: str | None = None) -> dict | None:
     """Melhor próxima faixa para o autoplay (mesmo ranking, só o topo)."""
-    itens = recomendar(conn, uid, limite=1, excluir=excluir)
+    itens = recomendar(conn, uid, limite=1, excluir=excluir, modo=modo)
     return itens[0] if itens else None
+
+
+def recomecar_gosto(conn: sqlite3.Connection, uid: int) -> dict:
+    """Zera o que o motor aprendeu (sinais, bans, impressões e preferências) sem tocar na coleção."""
+    apagados = {}
+    for tabela in ("eventos", "impressoes_reco", "artistas_banidos", "preferencias_reco"):
+        if not _tem(conn, tabela):
+            continue
+        try:
+            cur = conn.execute(f"DELETE FROM {tabela} WHERE uid=?", (int(uid),))
+            apagados[tabela] = cur.rowcount or 0
+        except sqlite3.Error:
+            continue
+    conn.commit()
+    invalida_cache(int(uid))
+    return apagados
 
 
 def invalida_cache(uid: int | None = None) -> None:
     if uid is None:
         _cache.clear()
+        _cache_coocorrencia.clear()
     else:
         _cache.pop(int(uid), None)
+        _cache_coocorrencia.pop(int(uid), None)

@@ -1,20 +1,36 @@
 
-## Recomendador (1.6.7+)
-- Lógica isolada em `app/src/main/python/recomendador.py` (sem FastAPI, testável com
-  sqlite3 em memória): `registrar()`, `recomendar()`, `escolher_autoplay()`.
-- Sinais ficam na tabela `eventos` (criada em `_migrar` via `garantir_schema`), com
-  decaimento de meia-vida 21 dias; eventos com mais de 180 dias são podados.
+## Recomendador (motor v2, 1.0.2)
+- Lógica isolada em `app/src/main/python/recomendador.py`, sem FastAPI: `recomendar()`,
+  `descobertas()`, `perfil_gosto()`, `contexto()`, `transicoes()`, `coocorrencia()`,
+  `preferencias()`/`salvar_preferencias()`, `banir_artista()`/`desbanir_artista()`,
+  `registrar_impressao()`/`registrar_clique()`, `recomecar_gosto()`.
+- Sinais na tabela `eventos` (garantir_schema), meia-vida 21 dias, poda em 180 dias.
+  Tipos: `play`, `fim`, `pulou`, `favor`, `desfavor`, `pediu`, `baixou`, `replay`,
+  `add_playlist`.
+- Pesos por modo em `PESOS_MODO` (familiar/equilibrado/explorar) e cotas do MMR em
+  `_DIVERSIDADE` (baixa/media/alta). Não mexer nos pesos sem rodar
+  `ferramentas/avaliar_recomendador.py` antes e depois.
+- Cada item devolve `motivo` + `sinais`; o painel mostra o motivo no card.
 - Ganchos em `bot.py`: `play` (`loop_player`), `pulou` (`Sessao.pular`), `fim`
-  (`/api/terminou`), `favor`/`desfavor` (`/api/fav`), `pediu` (`enfileirar`).
-- Testes: `python -m unittest tests.test_recomendador` (banco em memória, sem app).
+  (`/api/terminou`), `favor`/`desfavor` (`/api/fav`), `pediu` (enfileirar),
+  `add_playlist` (playlist add), clique (`/api/tocar` e feedback).
+- Testes: `tests.test_recomendador`, `tests.test_recomendador_v2`, `tests.test_reco_api`,
+  `tests.test_reco_ui` e `tests.test_avaliar_recomendador` (todos sem rede).
 
-## Descobertas fora da biblioteca (1.6.9+)
-- `catalogo.py` fala com o Deezer público (já era usado): `faixas_do_artista()` e
-  `artistas_relacionados()` geram candidatos; nada toca até ser resolvido.
-- `recomendador.descobertas()` é puro (sqlite) e ranqueia candidatos: afinidade +
-  vínculo (artista seu × parecido) + novidade + popularidade − saturação.
+## Descobertas fora da biblioteca (motor v2, 1.0.2)
+- `catalogo.py` (Deezer público, sem chave): `faixas_do_artista`, `artistas_relacionados`,
+  `faixas_por_genero`, `albuns_do_artista`, `faixas_do_album`, `generos_do_artista`,
+  `generos`. Cache em memória por processo (`limpar_cache()` nos testes).
+- `bot._montar_descobertas()` junta 5 fontes (top tracks, relacionados, chart de gênero,
+  faixas de álbum, artista da última tocada), teto de 120 candidatos; o ranking é
+  `recomendador.descobertas()` (puro, sqlite).
+- `bot._resolver_descobertas()` resolve para vídeo do YouTube e guarda em
+  `resolucoes_catalogo` (7 dias ok / 1 dia falha). Descarta vídeo fora de 30 s–15 min,
+  duração fora de ±8 s ou ±5%, e cover/karaoke quando a faixa é original.
 - `POST /api/tocar` exige a faixa em `faixas`; para id novo (descoberta) use
   `POST /api/add`, que resolve o vídeo e cria a linha em `biblioteca`.
+- `/api/descobertas` devolve `[]` quando `SO_BIBLIOTECA`, modo offline ou
+  `incluir_descobertas=0`.
 
 ## Atualização 1.7.2
 - Ícone comum agora é a arte inteira reduzida (glifo 62,5%, antes 81,8%); redondo 60%, adaptativo 55%.
@@ -788,3 +804,26 @@
 - As anotações continuam no repositório; se um dia virarem ruído lá também, mover
   para `docs/` antes de apagar, porque `bot.py` cita `supabase/LEIA-ME.md` numa mensagem.
 - Os pacotes de v1.0 e v1.0.1 já foram regravados sem as anotações (170/171 arquivos).
+
+## Release 1.0.2 — motor de recomendações v2
+- Objetivo: sugestões menos repetidas e mais amplas, sem API paga, mantendo o modo
+  offline. Documento com pesos, endpoints e números: `docs/recomendador-1.0.2.md`.
+- Migração 4 (`migracoes._passo_4`, `VERSAO = 4`): `faixas_meta`, `artistas_meta`,
+  `preferencias_reco`, `artistas_banidos`, `impressoes_reco`, `resolucoes_catalogo`.
+  Metadados de catálogo não têm `uid`; o resto é por conta e entra em LGPD/backup.
+- API nova: `GET/PUT /api/recomendacoes/preferencias`, `POST /api/recomendacoes/feedback`,
+  `GET /api/radio` reescrito (local → top tracks → relacionados → gênero → ranking),
+  `/api/recomendacoes` e `/api/descobertas` aceitam `modo`.
+- Autoplay automático (sem escolha do usuário): `AUTOPLAY_FOLGA = 3`; `Sessao._encher_autoplay()`
+  mantém a fila com folga e mistura ranking da biblioteca + uma descoberta a cada três
+  faixas quando dá para tocar de fora. Sem rede/streaming, só biblioteca — nunca silêncio.
+- Painel: card `#reco-card` em Configurações (modo, diversidade, descobertas, banidos,
+  recomeçar), chips de rádio rápida (`#reco-chips`), cold start (`#reco-cold`) e botões
+  "mais como isto"/"não mostrar" nos cards. CSS novo em `css/vybe-1-8-4-adapt.css`
+  (`.reco-chip`, `.reco-chips`, `.reco-check`, `.reco-banidos`).
+- Avaliador: `ferramentas/avaliar_recomendador.py` (holdout + backtest + relatório
+  Markdown). Rode antes/depois de mexer em pesos; `tests.test_avaliar_recomendador`
+  garante que o arnês continua funcionando.
+- Dependência de teste: usar `uv venv /workspace/.venv --python 3.11` +
+  `uv pip install -r app/src/main/python/requirements.txt` (o sandbox perde o
+  `pip install` global entre mensagens, mas `/workspace` persiste).

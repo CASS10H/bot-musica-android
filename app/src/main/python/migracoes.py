@@ -6,7 +6,7 @@ usuários, biblioteca, playlists nem histórico.
 """
 from __future__ import annotations
 
-VERSAO = 3
+VERSAO = 4
 
 
 def versao(db) -> int:
@@ -65,7 +65,63 @@ CREATE INDEX IF NOT EXISTS ix_escuta_uid_quando ON escuta(uid, quando);
 """)
 
 
-PASSOS = (_passo_1, _passo_2, _passo_3)
+def _passo_4(db) -> None:
+    """1.0.2: memória do recomendador v2 (metadados, preferências, bans, impressões e cache).
+
+    Metadados são públicos (Deezer) e ficam sem `uid`; o resto é por conta. Nada aqui é
+    obrigatório para recomendar: o motor cai em heurística quando a tabela está vazia.
+    """
+    db.executescript("""
+CREATE TABLE IF NOT EXISTS faixas_meta(
+  vid TEXT PRIMARY KEY,
+  album TEXT,
+  ano INTEGER,
+  popularidade INTEGER NOT NULL DEFAULT 0,
+  atualizado REAL NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS artistas_meta(
+  artista_norm TEXT PRIMARY KEY,
+  artista_id TEXT,
+  genero TEXT,
+  genero_id TEXT,
+  atualizado REAL NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS preferencias_reco(
+  uid INTEGER NOT NULL,
+  chave TEXT NOT NULL,
+  valor TEXT,
+  ts REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY(uid, chave));
+
+CREATE TABLE IF NOT EXISTS artistas_banidos(
+  uid INTEGER NOT NULL,
+  artista_norm TEXT NOT NULL,
+  ts REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY(uid, artista_norm));
+
+CREATE TABLE IF NOT EXISTS impressoes_reco(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  uid INTEGER NOT NULL,
+  vid TEXT NOT NULL,
+  superficie TEXT,
+  ts REAL NOT NULL,
+  clique INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS ix_impressoes_uid_ts ON impressoes_reco(uid, ts);
+CREATE INDEX IF NOT EXISTS ix_impressoes_vid_ts ON impressoes_reco(vid, ts);
+
+CREATE TABLE IF NOT EXISTS resolucoes_catalogo(
+  chave TEXT PRIMARY KEY,
+  youtube_id TEXT,
+  titulo TEXT,
+  artista TEXT,
+  duracao INTEGER NOT NULL DEFAULT 0,
+  status TEXT,
+  ts REAL NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS ix_resolucoes_ts ON resolucoes_catalogo(ts);
+""")
+
+
+PASSOS = (_passo_1, _passo_2, _passo_3, _passo_4)
 
 
 def aplicar(db, extra=None) -> int:
