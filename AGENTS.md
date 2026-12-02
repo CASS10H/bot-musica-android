@@ -235,9 +235,16 @@
   e rode com `JAVA_HOME=... ANDROID_HOME=/workspace/android-sdk
   VYBE_BUILD_PYTHON=/workspace/tools/py311/bin/python3.11 ./gradlew assembleRelease`.
   Depois confira: `apksigner verify --print-certs` deve mostrar o SHA-256
-  73:8F:F8:93:E6:7C:A5:96:14:6A:DC:38:85:5E:3C:C4:79:A0:66:F4:2F:86:CD:FB:04:EF:0F:73:43:D4:1D:0E
-  (chave fixa em `.chaves/`). Cada build ate a 1.8.3 saiu com uma chave de
-  depuracao diferente e por isso o Android recusava instalar por cima.
+  68:AE:52:98:2B:E0:CD:07:B7:6D:28:6D:45:34:02:FB:D7:A5:2E:62:77:21:65:8A:83:3C:7D:38:10:E5:67:6C
+  (chave fixa em `.chaves/`, CN=VYBE — a mesma da 1.0.1 em diante; o
+  `73:8F:F8:…` que aparecia aqui era da chave da fase 2.x). Cada build ate a 1.8.3
+  saiu com uma chave de depuracao diferente e por isso o Android recusava instalar
+  por cima. Conferencia melhor que o fingerprint fixo: baixar o APK da release
+  anterior e comparar os dois com `apksigner verify --print-certs`.
+- `uv python find 3.11` devolve o Python do venv ativo (`/workspace/.venv/bin/python`,
+  3.13), nao o 3.11 instalado. Use o caminho direto:
+  `VYBE_BUILD_PYTHON=$HOME/.local/share/uv/python/cpython-3.11.18-linux-x86_64-gnu/bin/python3.11`
+  (tem `pip` embutido, que o `installReleasePythonRequirements` exige).
 - Build do VYBE.exe (Linux + Wine): `WINEPREFIX=/home/openhands/.wine-vybe
   WINEDEBUG=-all /usr/lib/wine/wine64 'C:\py311\python.exe' -m PyInstaller
   --noconfirm --clean VYBE.spec` rodando dentro de `pc/` (o `/usr/local/bin/wine`
@@ -827,3 +834,19 @@
 - Dependência de teste: usar `uv venv /workspace/.venv --python 3.11` +
   `uv pip install -r app/src/main/python/requirements.txt` (o sandbox perde o
   `pip install` global entre mensagens, mas `/workspace` persiste).
+
+### Publicação 1.0.2 (30/11/2026)
+- Commit `eb4eedd` no `main` (fast-forward de `436f60e`); release `v1.0.2`
+  (id 465859035) com a tag apontando para `eb4eedd`.
+- Assets: `VYBE-1.0.2.apk` (48.314.466 B, sha256 `3beba46f…5514be`),
+  `VYBE-1.0.2.apk.sha256`, `versoes.json` (1.0/81 + 1.0.1/82 + 1.0.2/83) e
+  `VYBE-1.0.2-fonte.zip` (180 arquivos). O `publicar.py` sobe só os três
+  primeiros; o zip de fontes entra depois pela API de upload.
+- Assinatura conferida contra o APK publicado da 1.0.1 (mesmo certificado,
+  `68ae52…e5676c`), então a 1.0.2 instala por cima da 1.0.1.
+- Canal conferido com o código do app (`atualizacoes.estado()` + `versao.json`
+  falso): instalado 1.0.1/82 recebe 1.0.2; instalado 1.0.2/83 não recebe nada.
+- `GITHUB_TOKEN` da sessão não escreve nada (`x-oauth-scopes` vazio): 403 tanto no
+  `git push` quanto em `POST /releases`. Um PAT *fine-grained* resolve, mas precisa
+  de **Contents: Read and write** no repositório — só leitura dá
+  `403 Resource not accessible by personal access token`.
