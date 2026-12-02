@@ -804,10 +804,21 @@
   `VYBE-1.0.1.apk.sha256`, `versoes.json` (1.0/81 + 1.0.1/82) e `VYBE-1.0.1-fonte.zip`.
 - Manifesto conferido pela URL real: instalado 81 recebe 1.0.1; instalado 82 não recebe nada.
 
-### Pacote de fontes dos releases
-- `ferramentas/empacotar_fonte.py --versao X --ref <tag|HEAD> --saida ...` monta o
-  `VYBE-X-fonte.zip` a partir do git e **descarta os `*.md`** (README, ALTERACOES,
-  ETAPA-*, AGENTS, docs/, supabase/LEIA-ME.md). O release leva só o código.
+### Pacote de fontes: fora dos releases (30/11/2026)
+- Decisão do dono do projeto: os releases levam **só** `VYBE-<versao>.apk`,
+  `VYBE-<versao>.apk.sha256` e `versoes.json`. Nada de código-fonte anexado.
+- Os três `VYBE-*-fonte.zip` (1.0, 1.0.1 e 1.0.2) foram apagados dos assets; as URLs
+  antigas respondem 404.
+- `ferramentas/empacotar_fonte.py` continua no repositório para entrega pontual
+  (backup, auditoria, handoff), mas o zip não vai para o GitHub Releases.
+- Isso não esconde o código: o repositório é **público** e qualquer um clona. Proteção
+  de verdade exige repositório privado — e aí o canal de atualização quebra, porque
+  `releases/latest/download/versoes.json` de repositório privado responde 404 sem
+  token, e o app baixa sem autenticação. O caminho seria um repositório público só
+  com os assets de release e `REPO_RELEASES` em `atualizacoes.py` apontando para ele
+  (mudança que exige versão nova do app).
+- `ferramentas/empacotar_fonte.py --versao X --ref <tag|HEAD> --saida ...` **descarta os `*.md`**
+  (README, ALTERACOES, ETAPA-*, AGENTS, docs/, supabase/LEIA-ME.md).
 - As anotações continuam no repositório; se um dia virarem ruído lá também, mover
   para `docs/` antes de apagar, porque `bot.py` cita `supabase/LEIA-ME.md` numa mensagem.
 - Os pacotes de v1.0 e v1.0.1 já foram regravados sem as anotações (170/171 arquivos).
@@ -838,10 +849,10 @@
 ### Publicação 1.0.2 (30/11/2026)
 - Commit `eb4eedd` no `main` (fast-forward de `436f60e`); release `v1.0.2`
   (id 465859035) com a tag apontando para `eb4eedd`.
-- Assets: `VYBE-1.0.2.apk` (48.314.466 B, sha256 `3beba46f…5514be`),
-  `VYBE-1.0.2.apk.sha256`, `versoes.json` (1.0/81 + 1.0.1/82 + 1.0.2/83) e
-  `VYBE-1.0.2-fonte.zip` (180 arquivos). O `publicar.py` sobe só os três
-  primeiros; o zip de fontes entra depois pela API de upload.
+- Assets finais: `VYBE-1.0.2.apk` (48.314.466 B, sha256 `3beba46f…5514be`),
+  `VYBE-1.0.2.apk.sha256` e `versoes.json` (1.0/81 + 1.0.1/82 + 1.0.2/83). O
+  `VYBE-1.0.2-fonte.zip` chegou a ser anexado e foi removido no mesmo dia (ver
+  "Pacote de fontes: fora dos releases").
 - Assinatura conferida contra o APK publicado da 1.0.1 (mesmo certificado,
   `68ae52…e5676c`), então a 1.0.2 instala por cima da 1.0.1.
 - Canal conferido com o código do app (`atualizacoes.estado()` + `versao.json`
