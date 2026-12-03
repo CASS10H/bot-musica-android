@@ -912,3 +912,16 @@
   como acrescentar mais. Sai da aba por `resetPlaylistAddMode()` (chamado no `navigateTab`).
 - `tests/test_fluxo_adicionar.py` cobre esses contratos (sem rede) e conta as chamadas
   de `/api/tocar` para impedir regressão.
+
+### 1.0.4 — estado da publicação (03/12/2026)
+- Suíte: 652 testes OK. APK release `VYBE-release.apk` (48.312.966 B) com
+  `versionCode 85` / `versionName 1.0.4`, cópia em `/workspace/public/APKs/VYBE-1.0.4.apk`
+  (sha256 `af2b5164…7af371`) e `versoes.json` já com 1.0.4/85.
+- **Pendente**: criar a release `v1.0.4` em `CASS10H/Vybe-project`. O `GITHUB_TOKEN` da
+  sessão não tem escrita (403 em `POST /releases` e em `git push`), então é preciso um
+  PAT fine-grained com *Contents: read and write*:
+  `GITHUB_TOKEN=<pat> python ferramentas/publicar.py --repo CASS10H/Vybe-project --versao 1.0.4 --code 85 --enviar --notas ...`
+  (as notas estão no corpo do commit `5e723f8`). Depois: `git push origin main` e a tag
+  `v1.0.4`.
+- Canal antigo `CASS10H/bot-musica-android` não recebe a 1.0.4: a ponte da 1.0.3 já migra
+  quem estava em 1.0/1.0.1/1.0.2 para o canal novo.
