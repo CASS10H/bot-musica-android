@@ -836,7 +836,7 @@
   mantém a fila com folga e mistura ranking da biblioteca + uma descoberta a cada três
   faixas quando dá para tocar de fora. Sem rede/streaming, só biblioteca — nunca silêncio.
 - Painel: card `#reco-card` em Configurações (modo, diversidade, descobertas, banidos,
-  recomeçar), chips de rádio rápida (`#reco-chips`), cold start (`#reco-cold`) e botões
+  recomeçar), cold start (`#reco-cold`) e botões
   "mais como isto"/"não mostrar" nos cards. CSS novo em `css/vybe-1-8-4-adapt.css`
   (`.reco-chip`, `.reco-chips`, `.reco-check`, `.reco-banidos`).
 - Avaliador: `ferramentas/avaliar_recomendador.py` (holdout + backtest + relatório
@@ -861,3 +861,30 @@
   `git push` quanto em `POST /releases`. Um PAT *fine-grained* resolve, mas precisa
   de **Contents: Read and write** no repositório — só leitura dá
   `403 Resource not accessible by personal access token`.
+
+## 1.0.3 — rádio automática e canal novo (versionCode 84)
+- Pedido do dono: "tira esses botões, eu queria que acontecesse automático, não manual".
+  A seção "Rádio rápida" do Início saiu inteira (`#reco-radio-shelf`, `#reco-chips`),
+  junto com `renderRecoChips()`, `tocarRadioDe()` e o ramo `data-recoradio`. A rádio
+  agora só acontece pelo autoplay: toca uma faixa e `_encher_autoplay` mantém a fila.
+  `tests/test_reco_ui.py::test_radio_e_automatica_sem_botoes` falha se os botões voltarem.
+- Os chips de cold start e de artistas banidos continuam (usam a classe `.reco-chip`).
+- Canal de atualização mudou de repositório: `atualizacoes.REPO_RELEASES =
+  "CASS10H/Vybe-project"` (público, só assets de release). Motivo: separar código de
+  distribuição — assim o repositório do código pode virar privado sem derrubar o app.
+- `ferramentas/privar_repos.py`: `PROTEGIDOS = {"Vybe-project"}` (era o repo antigo).
+- `ferramentas/publicar.py` ganhou `--repo` e agora corrige o corpo da release quando
+  ela já existe (antes só gravava as notas na criação).
+- Ponte para as instalações antigas: a 1.0.3 também foi publicada em
+  `CASS10H/bot-musica-android` (v1.0.3). Quem está na 1.0/1.0.1/1.0.2 lê o manifesto
+  antigo, vê a 1.0.3 e migra; daí em diante consulta o repositório novo.
+- Os APKs 1.0, 1.0.1 e 1.0.2 foram copiados para `Vybe-project` para o manifesto novo
+  ser autossuficiente (todas as URLs apontam para lá).
+- Conferido com o código do app: instalada 1.0.2 → nova 1.0.3 (Vybe-project);
+  instalada 1.0.3 → nada; canal antigo: 1.0.1 e 1.0.2 → 1.0.3.
+- Build: 48.314.478 B, sha256 `a4979202…dadd490b`, assinatura `68ae52…e5676c`
+  (mesma das anteriores, instala por cima).
+
+## 1.0.3 — publicação (03/12/2026)
+- Releases `v1.0.3` nos dois repositórios; no novo, também `v1.0`, `v1.0.1`, `v1.0.2`.
+- `versoes.json` do canal novo lista 1.0/81, 1.0.1/82, 1.0.2/83 e 1.0.3/84.

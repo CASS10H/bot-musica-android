@@ -27,7 +27,7 @@ CACHE_SEGUNDOS = 600
 HOSTS_APK = {"github.com", "objects.githubusercontent.com",
              "release-assets.githubusercontent.com", "raw.githubusercontent.com"}
 
-REPO_RELEASES = "CASS10H/bot-musica-android"
+REPO_RELEASES = "CASS10H/Vybe-project"
 MANIFESTO_PADRAO = (f"https://github.com/{REPO_RELEASES}"
                     "/releases/latest/download/versoes.json")
 

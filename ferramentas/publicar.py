@@ -86,11 +86,16 @@ def _cliente(token: str) -> httpx.Client:
 
 def garantir_release(cliente: httpx.Client, versao: str, notas: list[str]) -> dict:
     tag = f"v{versao}"
+    corpo_notas = "\n".join(f"- {linha}" for linha in notas)
     resposta = cliente.get(f"{API}/repos/{REPO}/releases/tags/{tag}")
     if resposta.status_code == 200:
-        return resposta.json()
+        release = resposta.json()
+        if corpo_notas and release.get("body", "").strip() != corpo_notas:
+            cliente.patch(f"{API}/repos/{REPO}/releases/{release['id']}",
+                          json={"body": corpo_notas})
+        return release
     corpo = {"tag_name": tag, "name": f"VYBE {versao}",
-             "body": "\n".join(f"- {linha}" for linha in notas) or f"VYBE {versao}",
+             "body": corpo_notas or f"VYBE {versao}",
              "draft": False, "prerelease": False}
     resposta = cliente.post(f"{API}/repos/{REPO}/releases", json=corpo)
     if resposta.status_code >= 400:
@@ -115,16 +120,20 @@ def subir(cliente: httpx.Client, release: dict, caminho: Path) -> None:
 
 
 def main() -> int:
+    global REPO
     parser = argparse.ArgumentParser()
     parser.add_argument("--versao", help="padrão: version.json")
     parser.add_argument("--code", type=int, help="padrão: version.json")
     parser.add_argument("--pasta", default="/workspace/public/APKs")
+    parser.add_argument("--repo", default=REPO,
+                        help="dono/repositório das releases (padrão: o do canal)")
     parser.add_argument("--notas", action="append", default=[])
     parser.add_argument("--codes", default="", help="extras no formato 1.7.3=36,1.7.5=38")
     parser.add_argument("--enviar", action="store_true")
     parser.add_argument("--com-pc", action="store_true",
                         help="anexa também os builds de PC (pausados desde a 1.8.5)")
     args = parser.parse_args()
+    REPO = args.repo.strip()
     projeto = versao_do_projeto()
     args.versao = (args.versao or projeto["versao"]).strip()
     args.code = args.code if args.code is not None else projeto["code"]

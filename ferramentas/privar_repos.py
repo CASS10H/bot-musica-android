@@ -18,7 +18,7 @@ import sys
 import httpx
 
 API = "https://api.github.com"
-PROTEGIDOS = {"bot-musica-android"}
+PROTEGIDOS = {"Vybe-project"}
 
 
 def listar(cliente: httpx.Client) -> list[dict]:

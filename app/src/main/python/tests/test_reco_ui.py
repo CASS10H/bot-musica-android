@@ -32,14 +32,17 @@ class TestMarkup(unittest.TestCase):
         for valor in ("baixa", "media", "alta"):
             self.assertRegex(self.html, rf'<option value="{valor}"')
 
-    def test_cold_start_e_radio_rapida(self):
+    def test_cold_start(self):
         for id_ in ("reco-cold", "reco-cold-q", "reco-cold-add", "reco-cold-sug",
-                    "reco-cold-chips", "reco-radio-shelf", "reco-chips"):
+                    "reco-cold-chips"):
             self.assertIn(f'id="{id_}"', self.html, f"falta #{id_}")
+
+    def test_radio_e_automatica_sem_botoes(self):
+        for marca in ('id="reco-radio-shelf"', 'id="reco-chips"', "Rádio rápida"):
+            self.assertNotIn(marca, self.html, f"a rádio manual voltou: {marca}")
 
     def test_secoes_novas_comecam_escondidas(self):
         self.assertRegex(self.html, r'<section class="shelf hide" id="reco-cold"')
-        self.assertRegex(self.html, r'<section class="shelf hide" id="reco-radio-shelf"')
 
     def test_ids_antigos_continuam(self):
         for id_ in ("recommendations", "descobertas", "rec-refresh", "desc-refresh"):
@@ -52,14 +55,14 @@ class TestJavascript(unittest.TestCase):
 
     def test_chama_os_endpoints_do_motor(self):
         for rota in ("/api/recomendacoes/preferencias", "/api/recomendacoes/feedback",
-                     "/api/radio?limite=12&artista=", "/api/catalogo/buscar"):
+                     "/api/radio?limite=12&vid=", "/api/catalogo/buscar"):
             self.assertIn(rota, self.js, f"o painel não chama {rota}")
 
     def test_recomendacoes_pedem_a_superficie(self):
         self.assertIn("/api/recomendacoes?superficie=inicio", self.js)
 
     def test_botoes_novos_dos_cards(self):
-        for marca in ("data-recomais", "data-reconao", "data-desconao", "data-recoradio",
+        for marca in ("data-recomais", "data-reconao", "data-desconao",
                       "data-recoban", "data-recocoldadd", "data-recocoldsem"):
             self.assertIn(marca, self.js, f"falta o botão {marca}")
 
@@ -69,8 +72,8 @@ class TestJavascript(unittest.TestCase):
 
     def test_funcoes_do_motor_existem(self):
         for funcao in ("renderRecommendations", "loadRecoPrefs", "salvarRecoPrefs",
-                       "recoFeedback", "tocarRadioDe", "buscarSementes", "adicionarSemente",
-                       "renderRecoChips", "renderColdStart", "renderBanidos"):
+                       "recoFeedback", "buscarSementes", "adicionarSemente",
+                       "renderColdStart", "renderBanidos"):
             self.assertRegex(self.js, rf"function {funcao}\s*\(")
 
     def test_cold_start_so_aparece_sem_recomendacoes(self):

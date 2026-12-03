@@ -66,7 +66,8 @@ Rodado de verdade com `BOT_DATA_DIR=/tmp/vdados_smoke BOT_LOCAL_ANDROID=1 PORT=8
 python bot.py`, com os arquivos do painel copiados para o diretório de dados:
 
 * servidor sobe sem erro de import (o banco e as pastas são criados);
-* `GET /` responde 200 e o HTML já traz `#reco-card`, `#reco-cold` e `#reco-chips`;
+* `GET /` responde 200 e o HTML já traz `#reco-card` e `#reco-cold` (a rádio é
+  automática desde a 1.0.3, então `#reco-chips` não existe mais);
 * `/openapi.json` lista 138 rotas, incluindo `/api/recomendacoes`,
   `/api/descobertas`, `/api/radio`, `/api/autoplay` e
   `/api/recomendacoes/preferencias` (e `/feedback`);

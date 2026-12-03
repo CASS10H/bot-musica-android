@@ -1645,7 +1645,6 @@ document.addEventListener('click', async e => {
       renderDescobertas();
       toast('Descoberta dispensada');
     }
-    else if (d.recoradio !== undefined) { await tocarRadioDe(d.recoradio); }
     else if (d.recoban !== undefined) {
       await recoFeedback('', 'desbanir_artista', d.recoban);
       await loadRecoPrefs();
@@ -2322,22 +2321,11 @@ async function createAutoMix(style){
 async function updatePlaylistCover(id,dataUrl){const r=await api('/api/playlists/'+encodeURIComponent(id),{cover_url:dataUrl},'PUT');if(!r.ok)throw new Error(r.erro||'Não foi possível salvar a capa.');await sincronizar().catch(()=>{});await loadPlaylists();toast('Capa atualizada');}
 function renderDescobertas(){const box=$('#descobertas');if(!box)return;box.classList.toggle('vazio',!descobertas.length);box.innerHTML=descobertas.length?descobertas.map(descobertaCard).join(''):empty('search','Nada novo por aqui','Toque algumas músicas para o VYBE aprender o que procurar.');}
 async function loadDescobertas(forcar){const box=$('#descobertas');if(box&&!descobertas.length)box.innerHTML='<div class="empty"><b>Procurando fora da sua biblioteca…</b></div>';try{descobertas=await api('/api/descobertas?limite=8'+(forcar?'&forcar=1':''));renderDescobertas();}catch{descobertas=[];if(box)box.innerHTML=empty('search','Descobertas indisponíveis','Sem conexão com o catálogo agora. Tente de novo em instantes.');}}
-function renderRecommendations(){const box=$('#recommendations');if(!box)return;box.classList.toggle('vazio',!recommendations.length);box.innerHTML=recommendations.length?recommendations.map(recommendationCard).join(''):empty('disc','Sem sugestões ainda','Pesquise e toque músicas para receber recomendações.');renderRecoChips();renderColdStart();}
+function renderRecommendations(){const box=$('#recommendations');if(!box)return;box.classList.toggle('vazio',!recommendations.length);box.innerHTML=recommendations.length?recommendations.map(recommendationCard).join(''):empty('disc','Sem sugestões ainda','Pesquise e toque músicas para receber recomendações.');renderColdStart();}
 async function loadRecommendations(){try{recommendations=await api('/api/recomendacoes?superficie=inicio');renderRecommendations();}catch{$('#recommendations').innerHTML=empty('disc','Recomendações indisponíveis','Tente novamente quando estiver conectado.');}}
 
-// ---- motor de recomendações: modo, diversidade, bans, cold start e rádio rápida ----
+// ---- motor de recomendações: modo, diversidade, bans e cold start ----
 let recoPrefs = {modo:'equilibrado', diversidade:'media', incluir_descobertas:true, banidos:[], sementes:[]};
-
-function renderRecoChips(){
-  const box=$('#reco-chips'), shelf=$('#reco-radio-shelf');
-  if(!box||!shelf) return;
-  const nomes=[], vistos=new Set();
-  recommendations.forEach(f=>{const a=(f.artista||'').trim();const k=a.toLowerCase();if(a&&!vistos.has(k)&&nomes.length<6){vistos.add(k);nomes.push(a);}});
-  const generos=[...new Set(recommendations.map(f=>f.genero).filter(Boolean))].slice(0,3);
-  const itens=[...nomes.map(n=>({tipo:'artista',nome:n})),...generos.map(g=>({tipo:'genero',nome:g}))];
-  shelf.classList.toggle('hide',!itens.length);
-  box.innerHTML=itens.map(x=>`<button type="button" class="reco-chip" data-recoradio="${esc(x.nome)}" data-recoradiotipo="${x.tipo}">${ic('play')}<span>${esc(x.nome)}</span><small>${x.tipo==='genero'?'gênero':'rádio'}</small></button>`).join('');
-}
 
 function renderColdStart(){
   const sec=$('#reco-cold');
@@ -2375,20 +2363,6 @@ async function salvarRecoPrefs(patch){
 
 async function recoFeedback(vid, acao, artista){
   return api('/api/recomendacoes/feedback',{vid:vid||'',acao,artista:artista||''});
-}
-
-async function tocarRadioDe(nome){
-  if(!nome) return;
-  try{
-    const r = await api('/api/radio?limite=12&artista=' + encodeURIComponent(nome));
-    if(!r.ok || !(r.faixas||[]).length) throw new Error(r.erro || 'Não encontrei músicas para essa rádio.');
-    let entraram = 0;
-    for(const faixa of r.faixas){
-      const add = await api('/api/add', {id: faixa.id, titulo: faixa.titulo, artista: faixa.artista, duracao: faixa.duracao});
-      if(add.ok) entraram += 1;
-    }
-    toast(entraram ? `Rádio de ${nome}: ${entraram} música(s) na fila.` : 'Essas músicas já estão na fila.');
-  }catch(e){ toast(e.message || 'Não foi possível montar a rádio.', 'err'); }
 }
 
 let recoColdBusca = 0;
