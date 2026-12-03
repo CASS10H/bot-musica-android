@@ -917,11 +917,18 @@
 - Suíte: 652 testes OK. APK release `VYBE-release.apk` (48.312.966 B) com
   `versionCode 85` / `versionName 1.0.4`, cópia em `/workspace/public/APKs/VYBE-1.0.4.apk`
   (sha256 `af2b5164…7af371`) e `versoes.json` já com 1.0.4/85.
-- **Pendente**: criar a release `v1.0.4` em `CASS10H/Vybe-project`. O `GITHUB_TOKEN` da
-  sessão não tem escrita (403 em `POST /releases` e em `git push`), então é preciso um
-  PAT fine-grained com *Contents: read and write*:
-  `GITHUB_TOKEN=<pat> python ferramentas/publicar.py --repo CASS10H/Vybe-project --versao 1.0.4 --code 85 --enviar --notas ...`
-  (as notas estão no corpo do commit `5e723f8`). Depois: `git push origin main` e a tag
-  `v1.0.4`.
+- **Publicada em 03/12/2026**: release `v1.0.4` (id 467518882) em `CASS10H/Vybe-project`
+  com `VYBE-1.0.4.apk` (48.312.966 B, sha256 `af2b5164…7af371`), `.sha256` e
+  `versoes.json` (1.0 a 1.0.4); tag `v1.0.4` também em `CASS10H/bot-musica-android`
+  (commit `2bff48f`). Conferido: `releases/latest/download/versoes.json` devolve 1.0.4/85
+  e a URL do APK responde 200 com 48.312.966 B.
+- O `GITHUB_TOKEN` da sessão não tem escrita (403 em `POST /releases` e em `git push`);
+  publicar exige PAT fine-grained com *Contents: read and write*:
+  `GITHUB_TOKEN=<pat> python3 ferramentas/publicar.py --repo CASS10H/Vybe-project --versao 1.0.4 --code 85 --enviar --notas ...`
+  e `git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$PAT" | base64 -w0)" push origin main v1.0.4`
+  (assim o token não fica no `.git/config`).
+- O `/workspace/.venv` fica com o interpretador base quebrado entre sessões
+  (`uv` apagado); nesse caso `python3 -m pip install httpx` no Python do sistema resolve
+  para rodar `publicar.py`.
 - Canal antigo `CASS10H/bot-musica-android` não recebe a 1.0.4: a ponte da 1.0.3 já migra
   quem estava em 1.0/1.0.1/1.0.2 para o canal novo.
