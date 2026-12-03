@@ -22,7 +22,7 @@ const fmt = s => s ? Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(
 const ic = (n, c='') => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const thumb = id => 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/mqdefault.jpg';
 const cover = (id, c='') => `<div class="cv ${c}">${ic('disc','ph')}<img src="${thumb(id)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`;
-let plTracksAtual = [], OVTOKEN = '', logado = false, results = [], descobertas = [], lib = [], filtro = 'historico', seqAtual = null, S = null, favs = new Set(), prevCon = null, sigL = '', plKey = null, sbBoundToken = '', activePlaylistId = null, activePlaylistName = '', activePlaylistModes = {shuffle:false,repeat_playlist:false,repeat_track:false}, lastImportSync = 0, searchFilter = 'all';
+let plTracksAtual = [], OVTOKEN = '', logado = false, results = [], descobertas = [], lib = [], filtro = 'historico', seqAtual = null, S = null, favs = new Set(), prevCon = null, sigL = '', plKey = null, sbBoundToken = '', activePlaylistId = null, activePlaylistName = '', activePlaylistModes = {shuffle:false,repeat_playlist:false,repeat_track:false}, lastImportSync = 0, searchFilter = 'all', plAddMode = false, plAddVids = new Set();
 const SIL = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 const auEl = $('#au');
 // No Android o áudio toca no player nativo (Media3/ExoPlayer), não no WebView:
@@ -150,9 +150,17 @@ const chips = f => `${f.duracao ? `<span class="chip">${ic('clock')}${fmt(f.dura
 const cardBusca = (f, i) => `<article class="mc mc-busca" data-vid="${esc(f.id)}" data-duracao="${esc(f.duracao||0)}">${cover(f.id,'w')}
   <div class="mc-b"><b class="mc-t" title="${esc(f.titulo)}">${esc(f.titulo)}</b><span class="mc-a" title="${esc(f.artista||'')}">${esc(f.artista||'')}</span><div class="mc-m">${chips(f)}</div></div>
   <div class="mc-x">${favBtn(f.id, true)}<button class="ib add" data-add="${i}" aria-label="Adicionar à fila">${ic('plus')}</button></div></article>`;
-const cardLib = (f, i) => `<article class="mc" data-vid="${esc(f.id)}">${cover(f.id, filtro === 'todas' ? '' : 's')}
+// No modo "adicionar à playlist" a linha inteira adiciona: nada de tocar sem querer.
+const cardLibPlaylist = (f, i) => {
+  const dentro = plAddVids.has(String(f.id));
+  return `<article class="mc pl-add-card${dentro ? ' naplaylist' : ''}" data-vid="${esc(f.id)}" role="button" tabindex="0" aria-label="${dentro ? esc(f.titulo) + ' já está na playlist' : 'Adicionar ' + esc(f.titulo) + ' à playlist'}">
+  ${cover(f.id, 's')}
+  <div class="mc-b"><b class="mc-t" title="${esc(f.titulo)}">${esc(f.titulo)}</b><span class="mc-a" title="${esc(f.artista||'')}">${esc(f.artista||'')}</span><div class="mc-m">${f.duracao ? `<span class="chip">${ic('clock')}${fmt(f.duracao)}</span>` : ''}${dentro ? `<span class="chip ok">${ic('check')}na playlist</span>` : ''}</div></div>
+  <div class="mc-x"><button class="ib add${dentro ? ' done' : ''}" data-pladd="${i}" aria-label="${dentro ? 'Já está na playlist' : 'Adicionar à playlist'}" title="${dentro ? 'Já está na playlist' : 'Adicionar à playlist'}"${dentro ? ' disabled' : ''}>${ic(dentro ? 'check' : 'list-plus')}</button></div></article>`;
+};
+const cardLib = (f, i) => plAddMode ? cardLibPlaylist(f, i) : `<article class="mc" data-vid="${esc(f.id)}">${cover(f.id, filtro === 'todas' ? '' : 's')}
   <div class="mc-b"><b class="mc-t" title="${esc(f.titulo)}">${esc(f.titulo)}</b><span class="mc-a" title="${esc(f.artista||'')}">${esc(f.artista||'')}</span><div class="mc-m">${chips(f)}<span class="chip">${ic('disc')}${f.tocadas}x</span></div></div>
-  <div class="mc-x">${favBtn(f.id)}<button class="ib" data-radio="${i}" aria-label="Tocar rádio de ${esc(f.artista || f.titulo)}" title="Rádio deste artista">${ic('disc')}</button><button class="ib naogostei" data-naogostei="${esc(f.id)}" aria-label="Não gostei de ${esc(f.titulo)}" title="Não gostei: some das sugestões">${ic('x')}</button><button class="ib add" data-lib="${i}" aria-label="Adicionar à fila">${ic('plus')}</button>${activePlaylistId ? `<button class="ib" data-pladd="${i}" aria-label="Adicionar à playlist">${ic('list-plus')}</button>` : ''}</div></article>`;
+  <div class="mc-x">${favBtn(f.id)}<button class="ib" data-radio="${i}" aria-label="Tocar rádio de ${esc(f.artista || f.titulo)}" title="Rádio deste artista">${ic('disc')}</button><button class="ib naogostei" data-naogostei="${esc(f.id)}" aria-label="Não gostei de ${esc(f.titulo)}" title="Não gostei: some das sugestões">${ic('x')}</button><button class="ib add" data-lib="${i}" aria-label="Adicionar à fila" title="Adicionar à fila">${ic('plus')}</button>${activePlaylistId ? `<button class="ib" data-pladd="${i}" aria-label="Adicionar à playlist" title="Adicionar à playlist">${ic('list-plus')}</button>` : ''}</div></article>`;
 
 function marcar() {
   if (!S) return;
@@ -667,6 +675,12 @@ async function openPlaylistAddMode(id) {
   if (currentTab !== 'bib') navigateTab('bib');
   const playlists = await api('/api/playlists');
   const selected = playlists.find(p => p.id === activePlaylistId) || {};
+  plAddMode = true;
+  try {
+    const dentro = await api('/api/playlists/' + encodeURIComponent(activePlaylistId) + '/tracks');
+    plTracksAtual = Array.isArray(dentro) ? dentro : [];
+  } catch { plTracksAtual = []; }
+  plAddVids = new Set(plTracksAtual.map(t => String(t.vid || t.id || '')).filter(Boolean));
   filtro = 'todas';
   $('#library-playlists-card').style.display = 'none';
   $('#library-tracks-card').style.display = 'block';
@@ -679,13 +693,31 @@ async function openPlaylistAddMode(id) {
   $('#playlist-add-mode-head').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
-async function closePlaylistAddMode() {
-  $('#playlist-add-mode-head').classList.add('hide');
-  $('#library-tracks-title').classList.remove('hide');
-  $('#qlib').value = '';
-  $('#qlib').placeholder = 'Filtrar por nome';
+async function adicionarNaPlaylist(faixa, botao) {
+  if (!faixa || !activePlaylistId) throw new Error('Escolha uma playlist antes de adicionar músicas.');
+  const r = await api('/api/playlists/' + encodeURIComponent(activePlaylistId) + '/tracks', {id: faixa.id});
+  if (!r.ok) throw new Error(r.erro || 'Não foi possível adicionar');
+  const vid = String(faixa.id);
+  plAddVids.add(vid);
+  $$('article[data-vid]').forEach(c => { if (c.dataset.vid === vid) c.classList.add('naplaylist'); });
+  if (botao) { botao.classList.add('done'); botao.innerHTML = ic('check'); botao.disabled = true; }
+  toast(r.ja_existe ? 'Essa música já está na playlist.' : '“' + (faixa.titulo || 'Música') + '” adicionada à playlist');
+  return r;
+}
+
+function resetPlaylistAddMode() {
+  if (!plAddMode) return;
+  plAddMode = false; plAddVids = new Set();
+  $('#playlist-add-mode-head')?.classList.add('hide');
+  $('#library-tracks-title')?.classList.remove('hide');
+  const q = $('#qlib');
+  if (q) { q.value = ''; q.placeholder = 'Filtrar por nome'; }
   $('#library-tracks-card').style.display = 'none';
   $('#library-playlists-card').style.display = 'block';
+}
+
+async function closePlaylistAddMode() {
+  resetPlaylistAddMode();
   if (activePlaylistId) { await loadPlaylistTracks(activePlaylistId); navigateTab('pl'); }
   else await loadPlaylists();
 }
@@ -760,7 +792,7 @@ async function loadPlaylistTracks(id) {
     const lista = $('#pl_tracks');
     if (lista) lista.innerHTML = plTracksAtual.length ? plTracksAtual.map(plLinha).join('')
       : `<div class="pl-empty"><span class="empty-disc">♫</span><b>Playlist vazia</b><p>Adicione músicas da sua biblioteca para começar.</p><button type="button" class="pl-add-link" data-pladd-open="${esc(id)}">Adicionar músicas</button></div>`;
-    [['#bpl_menu_add', 'pladdOpen'], ['#bpl_menu_cover', 'plcover'], ['#bpl_menu_rename', 'plrename'], ['#bpl_menu_del', 'pldel']]
+    [['#bpl_add_musicas', 'pladdOpen'], ['#bpl_menu_add', 'pladdOpen'], ['#bpl_menu_cover', 'plcover'], ['#bpl_menu_rename', 'plrename'], ['#bpl_menu_del', 'pldel']]
       .forEach(([sel, chave]) => { const b = $(sel); if (b) b.dataset[chave] = id; });
     plPintarModos();
     marcar();
@@ -1469,6 +1501,9 @@ const PRIMARY_TAB = tab => ['chat','ov','imp','cfg','arq'].includes(tab) ? 'mais
 function navigateTab(tab, {history=true, scroll=true} = {}) {
   if (!TAB_IDS.includes(tab)) tab = 'fila';
   if (!liveMode && (tab === 'chat' || tab === 'ov')) tab = 'fila';
+  // Sair da aba (ou voltar para ela) encerra o modo de adicionar; senão a biblioteca
+  // continuaria em "escolhendo músicas" sem o cabeçalho do modo à vista.
+  resetPlaylistAddMode();
   currentTab = tab;
   $$('.tabs [data-tab]').forEach(x => {
     const ativo = x.dataset.tab === PRIMARY_TAB(tab);
@@ -1545,13 +1580,24 @@ function closeNestedView() {
   return false;
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' || e.key === 'BrowserBack') { if (closeNestedView()) e.preventDefault(); }
+  if (e.key === 'Escape' || e.key === 'BrowserBack') { if (closeNestedView()) e.preventDefault(); return; }
+  const alvo = document.activeElement;
+  if ((e.key === 'Enter' || e.key === ' ') && alvo && alvo.matches?.('article.pl-add-card')) { e.preventDefault(); alvo.click(); }
 });
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const card=e.target.closest('article[data-vid]');
   if (!card || e.target.closest('button') || !logado) return;
   const id=card.dataset.vid;
   if (!id) return;
+  // Escolhendo músicas para uma playlist, a linha adiciona — tocar ali era o que
+  // fazia a faixa começar sozinha no meio da escolha.
+  if (plAddMode) {
+    const f = lib.find(x => String(x.id) === String(id)) ||
+      {id, titulo: (card.querySelector('.mc-t') || {}).textContent || ''};
+    try { await adicionarNaPlaylist(f, card.querySelector('[data-pladd]')); }
+    catch (err) { toast(err.message || 'Não foi possível adicionar.', 'err'); }
+    return;
+  }
   api('/api/tocar',{id}).then(r=>{ if(r.ok) toast('Reprodução iniciada'); else toast(r.erro||'Não foi possível reproduzir.','warn'); }).catch(()=>toast('Falha ao iniciar reprodução.','err'));
 });
 
@@ -1665,7 +1711,14 @@ document.addEventListener('click', async e => {
       renderDescobertas();
       toast('Descoberta adicionada à fila');
     }
-    else if (d.recadd !== undefined) { const f=recommendations[+d.recadd]; if(!f) throw new Error('Recomendação indisponível.'); const r=await api('/api/tocar',{id:f.id}); if(!r.ok) throw new Error(r.erro||r.msg||'Falha ao adicionar'); toast('Adicionada à fila'); }
+    else if (d.recadd !== undefined) {
+      const f = recommendations[+d.recadd];
+      if (!f) throw new Error('Recomendação indisponível.');
+      // Enfileirar não pode interromper o que está tocando: /api/tocar tocaria agora.
+      const r = await api('/api/add', {id: f.id, titulo: f.titulo, artista: f.artista, duracao: f.duracao});
+      toast(r.msg || (r.ok ? 'Adicionada à fila' : 'Não foi possível adicionar'), r.ok ? 'ok' : 'warn');
+      if (r.ok) { b.classList.add('done'); b.innerHTML = ic('check'); }
+    }
     else if (d.dlplay !== undefined) { const r=await api('/api/tocar',{id:d.dlplay}); if(!r.ok) throw new Error(r.erro||r.msg||'Não foi possível tocar'); document.querySelector('[data-tab="fila"]')?.click(); toast('Download enviado para reprodução'); }
     else if (d.dldel !== undefined) { const r=await api('/api/downloads/'+encodeURIComponent(d.dldel),undefined,'DELETE'); if(!r.ok) throw new Error(r.erro||'Falha ao apagar'); await loadDownloads(); await loadEspaco(); toast('Download removido'); }
     else if (d.convCopy !== undefined) { await copiar(d.convCopy, 'Convite copiado'); }
@@ -1719,7 +1772,7 @@ document.addEventListener('click', async e => {
     }
     else if (d.pldel !== undefined) { const alvo = d.pldel; const x=await api('/api/playlists/'+encodeURIComponent(alvo),undefined,'DELETE'); if(!x.ok) throw new Error(x.erro||'Falha ao excluir'); $('#pl_menu')?.classList.add('hide'); if(activePlaylistId===alvo){activePlaylistId=null; activePlaylistName=''; plTracksAtual=[]; navigateTab('bib');} await sincronizar().catch(()=>{}); await loadPlaylists(); toast('Playlist excluída'); }
     else if (d.webadd !== undefined) { await adicionarWebNaPlaylist(b, +d.webadd); }
-    else if (d.pladd !== undefined) { const track=lib[+d.pladd]; if(!track || !activePlaylistId) throw new Error('Escolha uma playlist antes de adicionar músicas.'); const r=await api('/api/playlists/'+encodeURIComponent(activePlaylistId)+'/tracks',{id:track.id}); if(!r.ok) throw new Error(r.erro||'Não foi possível adicionar'); await sincronizar().catch(()=>{}); b.classList.add('done'); b.innerHTML=ic('check'); b.disabled=true; toast(r.ja_existe ? 'Essa música já está na playlist.' : '“'+track.titulo+'” adicionada à playlist'); }
+    else if (d.pladd !== undefined) { await adicionarNaPlaylist(lib[+d.pladd], b); await sincronizar().catch(()=>{}); }
     else if (d.pltdel !== undefined) { const r=await api('/api/playlists/'+encodeURIComponent(activePlaylistId)+'/tracks/'+encodeURIComponent(d.pltdel),undefined,'DELETE'); if(!r.ok) throw new Error(r.erro||'Não foi possível remover'); await sincronizar().catch(()=>{}); await loadPlaylistTracks(activePlaylistId); toast('Música removida da playlist'); }
     else if (d.pltedit !== undefined) { abrirEditarFaixa(+d.pltedit); }
     else if (d.copy !== undefined) return copiar(d.copy);

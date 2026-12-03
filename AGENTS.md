@@ -888,3 +888,27 @@
 ## 1.0.3 — publicação (03/12/2026)
 - Releases `v1.0.3` nos dois repositórios; no novo, também `v1.0`, `v1.0.1`, `v1.0.2`.
 - `versoes.json` do canal novo lista 1.0/81, 1.0.1/82, 1.0.2/83 e 1.0.3/84.
+
+## 1.0.4 — fluxo de adicionar música (03/12/2026)
+- **Causa do bug "adicionar à playlist tocava a música"**: o sprite não tinha
+  `#i-list-plus`; `ic('list-plus')` saía vazio, então o botão de adicionar à playlist
+  era invisível e o usuário acabava tocando a linha do card. O símbolo foi criado em
+  `painel.html` (ao lado de `#i-list`). Não usar `ic()` com nome inexistente: confira
+  o sprite.
+- Modo "adicionar à playlist" (`openPlaylistAddMode`): `plAddMode = true` e
+  `plAddVids` guarda os vids que já estão na playlist (`GET /api/playlists/{id}/tracks`).
+  `cardLib` troca para `cardLibPlaylist`: só o botão `data-pladd` (sem fila, rádio ou
+  "não gostei") e o card inteiro adiciona (`role="button"`, Enter/Espaço). Quem já está
+  aparece com `.naplaylist`, chip "na playlist" e botão desligado.
+- `adicionarNaPlaylist(faixa, botao)` é a única porta de entrada (linha do card, botão
+  `data-pladd` e busca na internet); avisa "já está na playlist" quando o backend
+  devolve `ja_existe`.
+- **Enfileirar nunca interrompe**: o "+" das recomendações (`data-recadd`) chamava
+  `/api/tocar`, que insere no topo da fila e corta a música atual. Agora usa `/api/add`.
+  Regra: `api('/api/tocar')` só em intenção explícita de tocar agora (clique no card,
+  faixa baixada, faixa da playlist).
+- Botão fixo `#bpl_add_musicas` ("Adicionar músicas") no cabeçalho da playlist: antes o
+  atalho só existia no menu ⋮ e no estado vazio, então quem já tinha músicas não achava
+  como acrescentar mais. Sai da aba por `resetPlaylistAddMode()` (chamado no `navigateTab`).
+- `tests/test_fluxo_adicionar.py` cobre esses contratos (sem rede) e conta as chamadas
+  de `/api/tocar` para impedir regressão.

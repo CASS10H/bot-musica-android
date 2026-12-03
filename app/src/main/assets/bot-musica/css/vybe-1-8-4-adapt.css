@@ -541,3 +541,20 @@ button.p:active,.vfp-controls .main-play:active,.soc-pub:active{transform:scale(
 .reco-banidos{margin-top:14px}
 html[data-tema="claro"] .reco-chip{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.10)}
 @media(max-width:380px){.reco-chip{font-size:12px;padding:0 10px}.reco-cold-row{flex-direction:column}}
+
+/* ---- fluxo de adicionar música (1.0.4): modo playlist e estados de ação ---- */
+.mc.pl-add-card{cursor:pointer}
+.mc.pl-add-card .mc-x{opacity:1}
+.mc.pl-add-card .ib.add{color:var(--ac);background:rgba(30,215,96,.14);border-radius:50%}
+.mc.pl-add-card.naplaylist{outline:1px solid rgba(30,215,96,.45);outline-offset:-1px}
+.mc.pl-add-card.naplaylist .mc-t,.mc.pl-add-card.naplaylist .mc-a{opacity:.65}
+.grid .mc.pl-add-card .mc-m{display:flex}
+.ib.done,.ib.done:disabled{color:var(--ac);opacity:1;cursor:default}
+.chip.ok{color:var(--ac);background:rgba(30,215,96,.14);border-color:rgba(30,215,96,.35)}
+
+/* atalho fixo para adicionar músicas em qualquer playlist (1.0.4) */
+.pl-actions .pl-add-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:#fff;font-size:13px;font-weight:600;flex:0 0 auto;white-space:nowrap}
+.pl-actions .pl-add-btn:hover{background:rgba(255,255,255,.12)}
+.pl-actions .pl-add-btn .ic{width:16px;height:16px}
+html[data-tema="claro"] .pl-actions .pl-add-btn{background:rgba(0,0,0,.05);color:#101013}
+@media(max-width:520px){.pl-actions .pl-add-btn{padding:0 10px}.pl-actions .pl-add-btn span{display:none}}
